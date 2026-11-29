@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 type Status =
   | "checking"
-  | "unsupported" // navegador sem Push (ou iOS fora do app instalado)
+  | "unsupported" // navegador sem Push (ou iPhone fora do app instalado)
   | "unconfigured" // servidor sem chaves VAPID
   | "dev" // service worker só roda em produção
   | "denied"
@@ -22,6 +22,9 @@ type Status =
   | "on";
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+/** Na primeira visita o service worker leva alguns segundos para ativar. Passado o prazo, avisa em vez de travar. */
+const SW_READY_TIMEOUT_MS = 10_000;
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -31,9 +34,56 @@ function urlBase64ToUint8Array(base64: string) {
   return bytes;
 }
 
-async function getRegistration() {
-  const existing = await navigator.serviceWorker.getRegistration();
-  return existing ?? (await navigator.serviceWorker.ready);
+function isIOSDevice() {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
+ * Registro com o service worker já ATIVO. Não basta getRegistration(): logo após a primeira
+ * visita ele existe, mas ainda está instalando, e o subscribe() falha nesse estado.
+ */
+async function activeRegistration(): Promise<ServiceWorkerRegistration> {
+  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  return withTimeout(navigator.serviceWorker.ready, SW_READY_TIMEOUT_MS);
+}
+
+/** Mensagem para uma falha ao criar a assinatura no navegador. O nome do erro ajuda a diagnosticar. */
+function explainFailure(error: unknown): string {
+  const name = (error as { name?: string } | null)?.name ?? "";
+  const message = (error as { message?: string } | null)?.message ?? "";
+
+  if (message === "timeout") {
+    return "O serviço de notificações demorou para iniciar. Feche o app, abra pelo ícone e tente de novo.";
+  }
+  if (name === "NotAllowedError") {
+    return "O navegador não permitiu as notificações. Confira a permissão e tente de novo.";
+  }
+  if (name === "InvalidStateError") {
+    return "O serviço de notificações ainda está iniciando. Tente de novo em alguns segundos.";
+  }
+  if (name === "AbortError") {
+    return "O serviço de push não respondeu (AbortError). Feche o app, abra pelo ícone da Tela de Início e tente de novo.";
+  }
+  return `Não foi possível ativar os lembretes${name ? ` (${name})` : ""}.`;
 }
 
 export function EnableNotifications({
@@ -42,6 +92,7 @@ export function EnableNotifications({
   variant?: "profile" | "onboarding";
 }) {
   const [status, setStatus] = useState<Status>("checking");
+  const [ios, setIos] = useState(false);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -64,9 +115,14 @@ export function EnableNotifications({
       return subscription && Notification.permission === "granted" ? "on" : "off";
     }
 
-    detect().then((next) => {
-      if (!cancelled) setStatus(next);
-    });
+    detect()
+      // Se não der para checar, oferece o botão: a ativação tenta de novo e explica o que falhou.
+      .catch((): Status => "off")
+      .then((next) => {
+        if (cancelled) return;
+        setStatus(next);
+        setIos(isIOSDevice());
+      });
     return () => {
       cancelled = true;
     };
@@ -81,7 +137,7 @@ export function EnableNotifications({
           return;
         }
 
-        const registration = await getRegistration();
+        const registration = await activeRegistration();
         // Assinatura nova a cada ativação: evita endpoint herdado de outra conta.
         await (await registration.pushManager.getSubscription())?.unsubscribe();
         const subscription = await registration.pushManager.subscribe({
@@ -89,11 +145,20 @@ export function EnableNotifications({
           applicationServerKey: urlBase64ToUint8Array(PUBLIC_KEY!),
         });
 
-        await savePushSubscription(subscription.toJSON(), navigator.userAgent);
+        const result = await savePushSubscription(subscription.toJSON(), navigator.userAgent).catch(
+          () => ({ ok: false as const, error: "Sem conexão com o servidor. Tente de novo." }),
+        );
+        if (!result.ok) {
+          // Sem o registro no servidor, o aparelho ficaria "ativo" sem receber nada: desfaz também aqui.
+          await subscription.unsubscribe().catch(() => false);
+          toast.error(result.error);
+          return;
+        }
+
         setStatus("on");
         toast.success("Lembretes ativados");
-      } catch {
-        toast.error("Não foi possível ativar os lembretes");
+      } catch (error) {
+        toast.error(explainFailure(error));
       }
     });
   }
@@ -117,9 +182,13 @@ export function EnableNotifications({
 
   function sendTest() {
     startTransition(async () => {
-      const result = await sendTestPush();
-      if (result.error) toast.error(result.error);
-      else toast.success("Notificação de teste enviada");
+      try {
+        const result = await sendTestPush();
+        if (result.error) toast.error(result.error);
+        else toast.success("Notificação de teste enviada");
+      } catch {
+        toast.error("Não foi possível enviar o teste. Tente de novo.");
+      }
     });
   }
 
@@ -133,11 +202,14 @@ export function EnableNotifications({
 
   const description: Record<Status, string> = {
     checking: "",
-    on: "Você receberá o resumo do dia, lembrete à noite e aviso antes de tarefas com horário.",
-    off: "Resumo do dia às 9h, lembrete à noite e aviso 15 min antes de tarefas com horário.",
-    denied: "As notificações estão bloqueadas. Libere nas configurações do navegador para este site.",
-    unsupported:
-      "Este navegador não suporta notificações. No iPhone, instale o app na Tela de Início primeiro.",
+    on: "Tarefas pendentes às 9h, 12h, 15h, 18h e 21h, quando houver algo pendente. Aviso 15 min antes de tarefas com horário.",
+    off: "Tarefas pendentes às 9h, 12h, 15h, 18h e 21h, quando houver algo pendente. Aviso 15 min antes de tarefas com horário.",
+    denied: ios
+      ? "Notificações bloqueadas. Para liberar: Ajustes do iPhone > Notificações > Routine."
+      : "As notificações estão bloqueadas. Libere nas configurações do navegador para este site.",
+    unsupported: ios
+      ? "No iPhone, abra o Routine pelo ícone na Tela de Início, não pelo Safari. Precisa de iOS 16.4 ou mais recente."
+      : "Este navegador não suporta notificações.",
     unconfigured: "As notificações ainda não foram configuradas no servidor.",
     dev: "Os lembretes funcionam apenas no app publicado (não no modo de desenvolvimento).",
   };

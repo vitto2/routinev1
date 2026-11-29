@@ -12,8 +12,8 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   cada hábito foi feito, padrão por dia da semana), **calendário mensal** e **revisão semanal**.
 - **Sequências** 🔥 e mensagens de marco, **desafios** de 21/30/66/90 dias, **pausa/férias** que não
   quebra a sequência, notas por dia, edição de dias passados e **Desfazer**.
-- **Notificações push** (resumo do dia, lembrete da noite, tarefas com horário, lembrete por hábito,
-  revisão de domingo), **marcar offline**, **exportar CSV**, tema claro/escuro.
+- **Notificações push** (tarefas pendentes com os nomes às 9h, 12h, 15h, 18h e 21h, tarefas com horário,
+  lembrete por hábito, revisão de domingo), **marcar offline**, **exportar CSV**, tema claro/escuro.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
 ## Stack
@@ -25,8 +25,9 @@ Supabase (Postgres, Auth, RLS) · Vercel · Web Push.
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
-   `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`.
+   `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
+   Sem a `0005`, os avisos de tarefas pendentes ficam desligados.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 

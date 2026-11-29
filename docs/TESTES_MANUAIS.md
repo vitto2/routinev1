@@ -10,6 +10,7 @@ janela anônima.
 ## 0. Preparação
 
 - [ ] `supabase/migrations/0004_v2.sql` rodada no SQL Editor (pode rodar de novo sem problema).
+- [ ] `supabase/migrations/0005_pending_nudges.sql` rodada no SQL Editor (pode rodar de novo sem problema).
 - [ ] No formulário de hábito aparecem os campos **Rotina**, **Lembrete** e **Desafio**.
 
 ## 1. Conta
@@ -64,6 +65,8 @@ janela anônima.
 ## 7. Notificações (Perfil)
 
 - [ ] **Ativar lembretes**, permitir no Chrome, tocar **Enviar teste**: a notificação chega.
+- [ ] Com uma tarefa pendente para hoje, o aviso chega no próximo horário (9h, 12h, 15h, 18h ou 21h) e traz o nome dela.
+- [ ] Sem nada pendente, o horário passa sem aviso.
 - [ ] Tocar na notificação abre o app em Hoje.
 - [ ] **Sair** da conta e, em outra conta, **Enviar teste**: **não** deve chegar neste aparelho (a
       assinatura é cancelada ao sair).

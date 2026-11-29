@@ -1,7 +1,12 @@
 import { formatInTimeZone } from "date-fns-tz";
 
-/** Janelas (hora local do usuário) em que cada tipo de lembrete pode sair. */
-export const DIGEST_HOURS = { from: 9, to: 20 } as const;
+/**
+ * Horários (hora local do usuário) em que o app avisa das tarefas pendentes do dia.
+ * O aviso só sai quando há algo pendente. Para mudar a frequência, edite esta lista (em ordem).
+ */
+export const NUDGE_HOURS = [9, 12, 15, 18, 21] as const;
+
+/** Janela da noite (hora local): usada pelo aviso de revisão semanal, no domingo. */
 export const EVENING_HOURS = { from: 18, to: 22 } as const;
 
 /** Quantos minutos antes do horário da tarefa avisar, e por quanto tempo ainda vale avisar depois. */
@@ -55,4 +60,38 @@ export const HABIT_REMINDER_GRACE_MINUTES = 60;
 export function isHabitReminderDue(reminderTime: string, moment: LocalMoment): boolean {
   const at = timeToMinutes(reminderTime);
   return moment.minutes >= at && moment.minutes < at + HABIT_REMINDER_GRACE_MINUTES;
+}
+
+/**
+ * Horário de aviso mais recente que já deveria ter saído nesta hora (ex.: 13h -> 12).
+ * Antes do primeiro horário, null. `slots` precisa estar em ordem crescente.
+ */
+export function dueNudgeSlot(hour: number, slots: readonly number[] = NUDGE_HOURS): number | null {
+  let due: number | null = null;
+  for (const slot of slots) {
+    if (hour >= slot) due = slot;
+  }
+  return due;
+}
+
+/** Identifica o aviso dentro do dia (guardado no perfil para não repetir). Ex.: "2026-11-29@12". */
+export function nudgeKey(date: string, slot: number): string {
+  return `${date}@${String(slot).padStart(2, "0")}`;
+}
+
+const TITLE_MAX_CHARS = 40;
+
+/** Nomes para o corpo do aviso: "Pagar conta, Ligar para o dentista e mais 2". */
+export function summarizeTitles(titles: string[], max = 3): string {
+  const names = titles.map((title) => {
+    const clean = title.replace(/\s+/g, " ").trim() || "Sem título";
+    // Array.from corta por caractere (emoji conta como um), sem partir um símbolo ao meio.
+    const chars = Array.from(clean);
+    return chars.length > TITLE_MAX_CHARS
+      ? `${chars.slice(0, TITLE_MAX_CHARS - 1).join("").trimEnd()}…`
+      : clean;
+  });
+  const shown = names.slice(0, max).join(", ");
+  const rest = names.length - max;
+  return rest > 0 ? `${shown} e mais ${rest}` : shown;
 }

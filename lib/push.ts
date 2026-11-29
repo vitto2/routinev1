@@ -1,5 +1,6 @@
 import "server-only";
 import webpush from "web-push";
+import { normalizeVapidSubject } from "@/lib/notifications/vapid";
 
 export interface PushPayload {
   title: string;
@@ -14,6 +15,17 @@ export interface StoredSubscription {
   auth: string;
 }
 
+/**
+ * "ok"; "gone" (aparelho removeu a inscrição: 404/410, apagar do banco);
+ * "rejected" (o serviço de push recusou as chaves VAPID: 401/403);
+ * "error" (qualquer outra falha, detalhes no log do servidor).
+ */
+export type PushResult =
+  | { status: "ok" }
+  | { status: "gone" }
+  | { status: "rejected"; statusCode: number }
+  | { status: "error"; message: string };
+
 export function isPushConfigured() {
   return Boolean(
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY &&
@@ -24,22 +36,31 @@ export function isPushConfigured() {
 
 let configured = false;
 
-function configure() {
-  if (configured) return;
-  webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT!,
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-    process.env.VAPID_PRIVATE_KEY!,
-  );
-  configured = true;
+function configure(): boolean {
+  if (configured) return true;
+  if (!isPushConfigured()) return false;
+
+  try {
+    webpush.setVapidDetails(
+      normalizeVapidSubject(process.env.VAPID_SUBJECT!),
+      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
+      process.env.VAPID_PRIVATE_KEY!,
+    );
+    configured = true;
+    return true;
+  } catch (error) {
+    console.error("[push] chaves VAPID inválidas:", errorText(error));
+    return false;
+  }
 }
 
-/** "ok", "gone" (assinatura expirada: remover do banco) ou "error". */
 export async function sendPush(
   subscription: StoredSubscription,
   payload: PushPayload,
-): Promise<"ok" | "gone" | "error"> {
-  configure();
+): Promise<PushResult> {
+  if (!configure()) {
+    return { status: "error", message: "VAPID não configurado ou inválido" };
+  }
 
   try {
     await webpush.sendNotification(
@@ -50,9 +71,31 @@ export async function sendPush(
       JSON.stringify(payload),
       { TTL: 60 * 60 },
     );
-    return "ok";
+    return { status: "ok" };
   } catch (error) {
-    const status = (error as { statusCode?: number }).statusCode;
-    return status === 404 || status === 410 ? "gone" : "error";
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode === 404 || statusCode === 410) return { status: "gone" };
+
+    const body = (error as { body?: string }).body;
+    console.error(
+      `[push] envio para ${endpointHost(subscription.endpoint)} falhou:`,
+      statusCode ?? "sem status",
+      body ?? errorText(error),
+    );
+
+    if (statusCode === 401 || statusCode === 403) return { status: "rejected", statusCode };
+    return { status: "error", message: errorText(error) };
+  }
+}
+
+function errorText(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function endpointHost(endpoint: string) {
+  try {
+    return new URL(endpoint).host;
+  } catch {
+    return "endpoint inválido";
   }
 }

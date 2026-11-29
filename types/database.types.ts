@@ -26,6 +26,7 @@ export interface Database {
           last_digest_date: string | null;
           last_evening_date: string | null;
           last_review_date: string | null;
+          last_nudge_key: string | null;
         };
         Insert: {
           id: string;
@@ -36,6 +37,7 @@ export interface Database {
           last_digest_date?: string | null;
           last_evening_date?: string | null;
           last_review_date?: string | null;
+          last_nudge_key?: string | null;
         };
         Update: {
           id?: string;
@@ -46,6 +48,7 @@ export interface Database {
           last_digest_date?: string | null;
           last_evening_date?: string | null;
           last_review_date?: string | null;
+          last_nudge_key?: string | null;
         };
         Relationships: [];
       };

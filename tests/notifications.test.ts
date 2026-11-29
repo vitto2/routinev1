@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  DIGEST_HOURS,
   EVENING_HOURS,
+  NUDGE_HOURS,
+  dueNudgeSlot,
   inWindow,
   isHabitReminderDue,
   isTaskReminderDue,
   localMoment,
+  nudgeKey,
+  summarizeTitles,
   timeToMinutes,
 } from "@/lib/notifications/schedule";
+import { normalizeVapidSubject } from "@/lib/notifications/vapid";
 
 describe("momento local", () => {
   it("23:50 em São Paulo continua no mesmo dia (UTC já virou)", () => {
@@ -23,12 +27,15 @@ describe("momento local", () => {
 });
 
 describe("janelas de lembrete", () => {
-  it("resumo da manhã 09h-20h e noite 18h-22h", () => {
-    assert.equal(inWindow(8, DIGEST_HOURS), false);
-    assert.equal(inWindow(9, DIGEST_HOURS), true);
-    assert.equal(inWindow(20, DIGEST_HOURS), false);
+  it("tarefas pendentes às 9h, 12h, 15h, 18h e 21h", () => {
+    assert.deepEqual([...NUDGE_HOURS], [9, 12, 15, 18, 21]);
+  });
+
+  it("noite 18h-22h (revisão semanal)", () => {
     assert.equal(inWindow(17, EVENING_HOURS), false);
+    assert.equal(inWindow(18, EVENING_HOURS), true);
     assert.equal(inWindow(21, EVENING_HOURS), true);
+    assert.equal(inWindow(22, EVENING_HOURS), false);
   });
 
   it("tarefa às 15:00 avisa de 14:45 até 15:59", () => {
@@ -46,6 +53,56 @@ describe("janelas de lembrete", () => {
 
   it("converte HH:MM em minutos", () => {
     assert.equal(timeToMinutes("07:05"), 425);
+  });
+});
+
+describe("avisos de tarefas pendentes por horário", () => {
+  it("o horário vigente é o último que já passou", () => {
+    assert.equal(dueNudgeSlot(8), null);
+    assert.equal(dueNudgeSlot(9), 9);
+    assert.equal(dueNudgeSlot(11), 9);
+    assert.equal(dueNudgeSlot(12), 12);
+    assert.equal(dueNudgeSlot(17), 15);
+    assert.equal(dueNudgeSlot(18), 18);
+    assert.equal(dueNudgeSlot(23), 21);
+  });
+
+  it("a chave do aviso identifica dia e horário", () => {
+    assert.equal(nudgeKey("2026-11-29", 9), "2026-11-29@09");
+    assert.notEqual(nudgeKey("2026-11-29", 12), nudgeKey("2026-11-29", 15));
+    assert.notEqual(nudgeKey("2026-11-29", 9), nudgeKey("2026-11-30", 9));
+  });
+
+  it("até 3 nomes no aviso e o resto em 'e mais N'", () => {
+    assert.equal(summarizeTitles([]), "");
+    assert.equal(summarizeTitles(["Pagar conta"]), "Pagar conta");
+    assert.equal(summarizeTitles(["A", "B", "C"]), "A, B, C");
+    assert.equal(summarizeTitles(["A", "B", "C", "D", "E"]), "A, B, C e mais 2");
+  });
+
+  it("títulos longos e com espaços quebrados ficam legíveis", () => {
+    assert.equal(summarizeTitles(["  Ligar \n para   o dentista "]), "Ligar para o dentista");
+    const long = summarizeTitles(["x".repeat(80)]);
+    assert.equal(long.length, 40);
+    assert.ok(long.endsWith("…"));
+    assert.equal(summarizeTitles(["   "]), "Sem título");
+  });
+
+  it("emoji não é partido ao cortar um título longo", () => {
+    const cut = summarizeTitles(["💊".repeat(50)]);
+    assert.equal(Array.from(cut).length, 40);
+    assert.equal(cut, `${"💊".repeat(39)}…`);
+  });
+});
+
+describe("assunto do VAPID", () => {
+  it("mantém mailto: e https: como estão", () => {
+    assert.equal(normalizeVapidSubject("mailto:voce@exemplo.com"), "mailto:voce@exemplo.com");
+    assert.equal(normalizeVapidSubject("https://exemplo.com"), "https://exemplo.com");
+  });
+
+  it("acrescenta mailto: quando veio só o e-mail", () => {
+    assert.equal(normalizeVapidSubject("  voce@exemplo.com "), "mailto:voce@exemplo.com");
   });
 });
 

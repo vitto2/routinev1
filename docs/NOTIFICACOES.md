@@ -2,11 +2,14 @@
 
 ## O que o usuário recebe
 
-| Lembrete | Quando (fuso do usuário) |
+| Aviso | Quando (fuso do usuário) |
 |---|---|
-| Resumo do dia | Uma vez por dia, a partir das 09h: hábitos e tarefas de hoje + tarefas atrasadas |
-| Lembrete da noite | Uma vez por dia, a partir das 18h, só se ainda houver tarefas pendentes |
+| Tarefas pendentes | 9h, 12h, 15h, 18h e 21h, **só quando há tarefa pendente**. Traz os nomes: atrasadas primeiro, depois as de hoje. O aviso das 9h também conta os hábitos ainda não feitos |
 | Aviso de tarefa com horário | 15 min antes do horário (e até 1h depois, se o cron atrasar), uma vez por tarefa |
+| Lembrete de hábito | No horário escolhido no hábito, se ainda não foi feito |
+| Revisão semanal | Domingo à noite (18h às 22h), uma vez por semana |
+
+Os horários de tarefas pendentes ficam em `NUDGE_HOURS` (`lib/notifications/schedule.ts`).
 
 As permissões são pedidas só quando o usuário toca em "Ativar lembretes" (final do onboarding ou Perfil).
 
@@ -14,15 +17,15 @@ As permissões são pedidas só quando o usuário toca em "Ativar lembretes" (fi
 
 1. O navegador assina o Web Push (chaves VAPID) e a assinatura é salva em `push_subscriptions`.
 2. O `pg_cron` do Supabase chama `POST /api/cron/reminders` a cada 5 minutos.
-3. A rota valida o `CRON_SECRET`, lê os dados com a service role e envia os pushes.
+3. A rota valida o `CRON_SECRET`, lê os dados com a service role e envia os pushes. Cada horário de tarefas pendentes sai uma vez por dia: a chave do último aviso fica em `profiles.last_nudge_key` (migration 0005).
 
 O plano Hobby da Vercel só aceita cron diário, por isso o agendamento fica no Supabase.
 
 ## Configuração (uma vez)
 
-### 1. Migration
-No SQL Editor do Supabase, rode `supabase/migrations/0003_onboarding_push.sql`.
-Sem ela o app continua funcionando, mas o onboarding e os lembretes ficam desligados.
+### 1. Migrations
+No SQL Editor do Supabase, rode `supabase/migrations/0003_onboarding_push.sql` e, depois, `supabase/migrations/0005_pending_nudges.sql` (pode rodar de novo sem problema).
+Sem a `0003` as assinaturas não são salvas. Sem a `0005` os avisos de tarefas pendentes ficam desligados; os outros continuam.
 
 ### 2. Gerar as chaves VAPID
 No seu computador:
@@ -39,36 +42,63 @@ Guarde a **Private Key** só na Vercel. Nunca a coloque no repositório nem em c
 |---|---|
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Key gerada no passo 2 |
 | `VAPID_PRIVATE_KEY` | Private Key gerada no passo 2 |
-| `VAPID_SUBJECT` | `mailto:seu-email@exemplo.com` |
+| `VAPID_SUBJECT` | `mailto:seu-email@exemplo.com` (com `mailto:` no começo) |
 | `CRON_SECRET` | um texto aleatório longo (ex.: saída de `openssl rand -hex 32`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings > API Keys > secret / service_role |
 
 A `SUPABASE_SERVICE_ROLE_KEY` ignora o RLS: use só na Vercel, sem prefixo `NEXT_PUBLIC_`.
 Depois de salvar, faça um **Redeploy** (variáveis `NEXT_PUBLIC_*` entram no build).
+Se trocar o par de chaves VAPID, toda a inscrição antiga deixa de valer: cada aparelho precisa tocar em **Desativar** e depois em **Ativar lembretes**.
 
 ### 4. Agendar o envio
 Edite e rode `supabase/cron_reminders.sql` no SQL Editor (troque o domínio e o `CRON_SECRET`).
 
 ### 5. Testar
-1. Abra o app publicado, vá em **Perfil > Ativar lembretes** e permita.
-2. Toque em **Enviar teste**: a notificação deve chegar na hora.
-3. Crie uma tarefa para daqui a ~20 min com horário; ela deve avisar 15 min antes.
+1. Abra o app publicado (no iPhone, pelo ícone da Tela de Início), vá em **Perfil > Ativar lembretes** e permita.
+2. Toque em **Enviar teste**: a notificação deve chegar na hora. Se aparecer um erro, a mensagem diz a causa (tabela abaixo).
+3. Crie uma tarefa para hoje: o aviso com o nome dela sai no próximo horário (9h, 12h, 15h, 18h ou 21h).
+4. Crie uma tarefa para daqui a ~20 min com horário: ela deve avisar 15 min antes.
 
 ## Instalar no celular e no computador
 
+- **iPhone (Safari):** Compartilhar > Adicionar à Tela de Início. Depois, **abra o Routine pelo ícone da Tela de Início**, não pelo Safari: só o app instalado recebe notificações no iPhone. Precisa de iOS 16.4 ou mais recente.
 - **Chrome (computador):** ícone de instalar na barra de endereço, ou Perfil > Instalar app.
 - **Chrome (Android):** Perfil > Instalar app, ou menu > Adicionar à tela inicial.
-- **iPhone (Safari):** Compartilhar > Adicionar à Tela de Início. No iOS os lembretes só funcionam com o app instalado.
 
 A instalação exige HTTPS (a Vercel já fornece) e funciona a partir do deploy, não do `npm run dev`.
 
-## Problemas comuns
+### Notificações bloqueadas no iPhone
+Se você tocou em "Não permitir", o iPhone não pergunta de novo. Vá em **Ajustes > Notificações > Routine** e ative **Permitir notificações**. Depois volte ao app e toque em **Ativar lembretes**.
+
+## Mensagens de erro e o que fazer
+
+As mensagens aparecem na própria tela de Perfil (e no onboarding).
+
+| Mensagem | Causa | O que fazer |
+|---|---|---|
+| "O servidor ainda não tem as chaves de notificação" | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` ou `VAPID_SUBJECT` ausente na Vercel, ou sem redeploy | Preencher as variáveis (passo 3) e fazer o redeploy |
+| "O serviço de push recusou o envio: as chaves VAPID..." | As duas chaves não formam um par, ou o par mudou depois de ativar | Conferir as duas variáveis, redeploy, depois **Desativar** e **Ativar lembretes** |
+| "A tabela de notificações não existe no Supabase" | migration 0003 não rodada | Rodar a `0003` |
+| "O Supabase recusou salvar este aparelho (RLS...)" | policy de `push_subscriptions` diferente da migration 0003 | Conferir a policy |
+| "Nenhum aparelho inscrito nesta conta" | a inscrição não foi salva no servidor | **Ativar lembretes** de novo |
+| "A inscrição deste aparelho expirou" | o serviço de push removeu a inscrição | **Desativar** e **Ativar lembretes** |
+| "O serviço de notificações demorou para iniciar" | service worker ainda não ativou | Fechar e abrir o app pelo ícone |
+| "O serviço de push não respondeu (AbortError)" | app aberto fora da Tela de Início, ou o serviço da Apple não respondeu | Abrir pelo ícone da Tela de Início e tentar de novo |
+| "Este navegador não suporta notificações" (no iPhone) | app aberto pelo Safari, ou iOS anterior a 16.4 | Abrir pelo ícone da Tela de Início |
+| "Notificações bloqueadas" | permissão negada | Ajustes > Notificações > Routine |
+
+Os detalhes técnicos de cada envio ficam nos **logs da Vercel**, com o prefixo `[push]`:
+- status **401 ou 403**: chaves VAPID não conferem;
+- status **404 ou 410**: o aparelho removeu a inscrição (o app apaga sozinho);
+- outro status: veja a mensagem que vem junto.
+
+## Problemas no cron
 
 | Sintoma | Causa provável |
 |---|---|
-| "Notificações ainda não configuradas" | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` ausente no build (faltou redeploy) |
 | `/api/cron/reminders` responde 401 | `CRON_SECRET` diferente entre Vercel e o SQL do cron |
 | Responde 503 | Faltam `VAPID_PRIVATE_KEY` ou `VAPID_SUBJECT` |
 | Responde 500 | Falta `SUPABASE_SERVICE_ROLE_KEY` ou a migration 0003 |
-| Teste não chega | Permissão bloqueada no navegador, ou iPhone sem o app instalado |
+| Avisos de tarefas não chegam, os outros chegam | Migration 0005 não rodada (o log `[cron/reminders]` avisa) |
 | Aviso no horário errado | Fuso do perfil diferente do dispositivo (Perfil > Fuso horário) |
+| Teste não chega | Permissão bloqueada no navegador, ou iPhone sem o app instalado |

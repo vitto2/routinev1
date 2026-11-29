@@ -4,6 +4,12 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { isPushConfigured, sendPush } from "@/lib/push";
 
+/**
+ * Em produção o Next não entrega ao navegador a mensagem de um erro lançado numa Server Action.
+ * Por isso estas ações devolvem o motivo como valor, e o componente mostra ao usuário.
+ */
+export type PushActionResult = { ok: true } | { ok: false; error: string };
+
 const subscriptionSchema = z.object({
   endpoint: z.url().max(2048),
   keys: z.object({
@@ -12,12 +18,40 @@ const subscriptionSchema = z.object({
   }),
 });
 
+const SESSION_EXPIRED = "Sua sessão expirou. Saia da conta e entre de novo.";
+const NOT_CONFIGURED =
+  "O servidor ainda não tem as chaves de notificação. Confira as variáveis VAPID na Vercel e faça o redeploy.";
+const REJECTED =
+  "O serviço de push recusou o envio: as chaves VAPID do site e do servidor não conferem. Confira NEXT_PUBLIC_VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY na Vercel, faça o redeploy e ative os lembretes de novo.";
+
+/** Traduz um erro do banco em uma causa que dá para resolver. */
+function describeDbError(error: { code?: string; message: string }): string {
+  if (
+    error.code === "PGRST205" ||
+    error.code === "42P01" ||
+    /push_subscriptions.*(schema cache|does not exist)/i.test(error.message)
+  ) {
+    return "A tabela de notificações não existe no Supabase. Rode a migration 0003 no SQL Editor.";
+  }
+  if (error.code === "42501") {
+    return "O Supabase recusou salvar este aparelho (permissão de RLS em push_subscriptions).";
+  }
+  return "Não foi possível salvar este aparelho. Tente de novo.";
+}
+
 export async function savePushSubscription(
   subscription: unknown,
   userAgent?: string,
-) {
-  const { supabase, user } = await requireUser();
-  const data = subscriptionSchema.parse(subscription);
+): Promise<PushActionResult> {
+  const session = await requireUser().catch(() => null);
+  if (!session) return { ok: false, error: SESSION_EXPIRED };
+  const { supabase, user } = session;
+
+  const parsed = subscriptionSchema.safeParse(subscription);
+  if (!parsed.success) {
+    return { ok: false, error: "Esta assinatura do navegador não é válida. Tente ativar de novo." };
+  }
+  const data = parsed.data;
 
   const { error } = await supabase.from("push_subscriptions").upsert(
     {
@@ -30,7 +64,11 @@ export async function savePushSubscription(
     { onConflict: "endpoint" },
   );
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("[push] salvar assinatura:", error.code, error.message);
+    return { ok: false, error: describeDbError(error) };
+  }
+  return { ok: true };
 }
 
 export async function removePushSubscription(endpoint: string) {
@@ -46,31 +84,52 @@ export async function removePushSubscription(endpoint: string) {
 
 /** Envia uma notificação de teste para os dispositivos do próprio usuário. */
 export async function sendTestPush(): Promise<{ sent: number; error?: string }> {
-  const { supabase } = await requireUser();
+  const session = await requireUser().catch(() => null);
+  if (!session) return { sent: 0, error: SESSION_EXPIRED };
+  const { supabase } = session;
 
-  if (!isPushConfigured()) {
-    return { sent: 0, error: "Notificações não configuradas no servidor." };
-  }
+  if (!isPushConfigured()) return { sent: 0, error: NOT_CONFIGURED };
 
   const { data: subs, error } = await supabase
     .from("push_subscriptions")
     .select("endpoint, p256dh, auth");
 
-  if (error) return { sent: 0, error: error.message };
+  if (error) {
+    console.error("[push] listar assinaturas:", error.code, error.message);
+    return { sent: 0, error: describeDbError(error) };
+  }
+  if (!subs || subs.length === 0) {
+    return { sent: 0, error: "Nenhum aparelho inscrito nesta conta. Toque em Ativar lembretes." };
+  }
 
   let sent = 0;
-  for (const sub of subs ?? []) {
+  let gone = 0;
+  let rejected = false;
+  for (const sub of subs) {
     const result = await sendPush(sub, {
       title: "Routine",
       body: "Tudo certo! Seus lembretes estão funcionando.",
       url: "/today",
       tag: "routine-test",
     });
-    if (result === "ok") sent += 1;
-    if (result === "gone") {
+    if (result.status === "ok") sent += 1;
+    if (result.status === "rejected") rejected = true;
+    if (result.status === "gone") {
+      gone += 1;
       await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
     }
   }
 
-  return sent > 0 ? { sent } : { sent, error: "Nenhum dispositivo respondeu." };
+  if (sent > 0) return { sent };
+  if (rejected) return { sent: 0, error: REJECTED };
+  if (gone > 0) {
+    return {
+      sent: 0,
+      error: "A inscrição deste aparelho expirou. Desative e ative os lembretes de novo.",
+    };
+  }
+  return {
+    sent: 0,
+    error: "Não foi possível enviar agora. Veja os logs da Vercel (procure por [push]).",
+  };
 }
