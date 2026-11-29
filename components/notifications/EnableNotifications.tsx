@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
+import { isValidVapidPublicKey } from "@/lib/notifications/vapid";
 
 type Status =
   | "checking"
@@ -99,7 +100,7 @@ export function EnableNotifications({
     let cancelled = false;
 
     async function detect(): Promise<Status> {
-      if (!PUBLIC_KEY) return "unconfigured";
+      if (!isValidVapidPublicKey(PUBLIC_KEY)) return "unconfigured";
       if (
         !("serviceWorker" in navigator) ||
         !("PushManager" in window) ||
@@ -210,7 +211,8 @@ export function EnableNotifications({
     unsupported: ios
       ? "No iPhone, abra o Routine pelo ícone na Tela de Início, não pelo Safari. Precisa de iOS 16.4 ou mais recente."
       : "Este navegador não suporta notificações.",
-    unconfigured: "As notificações ainda não foram configuradas no servidor.",
+    unconfigured:
+      "A chave pública das notificações (NEXT_PUBLIC_VAPID_PUBLIC_KEY) está ausente ou não é uma chave VAPID válida. Confira na Vercel e faça o redeploy.",
     dev: "Os lembretes funcionam apenas no app publicado (não no modo de desenvolvimento).",
   };
 

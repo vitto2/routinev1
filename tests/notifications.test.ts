@@ -12,7 +12,11 @@ import {
   summarizeTitles,
   timeToMinutes,
 } from "@/lib/notifications/schedule";
-import { normalizeVapidSubject } from "@/lib/notifications/vapid";
+import {
+  isValidVapidPrivateKey,
+  isValidVapidPublicKey,
+  normalizeVapidSubject,
+} from "@/lib/notifications/vapid";
 
 describe("momento local", () => {
   it("23:50 em São Paulo continua no mesmo dia (UTC já virou)", () => {
@@ -103,6 +107,22 @@ describe("assunto do VAPID", () => {
 
   it("acrescenta mailto: quando veio só o e-mail", () => {
     assert.equal(normalizeVapidSubject("  voce@exemplo.com "), "mailto:voce@exemplo.com");
+  });
+});
+
+describe("formato das chaves VAPID", () => {
+  it("pública: 87 caracteres começando com B; chave do Supabase não passa", () => {
+    assert.equal(isValidVapidPublicKey("B" + "A".repeat(86)), true);
+    assert.equal(isValidVapidPublicKey("sb_publishable_" + "A".repeat(31)), false);
+    assert.equal(isValidVapidPublicKey("B" + "A".repeat(85)), false);
+    assert.equal(isValidVapidPublicKey(" B" + "A".repeat(86)), false);
+    assert.equal(isValidVapidPublicKey(undefined), false);
+  });
+
+  it("privada: 43 caracteres; chave do Supabase não passa", () => {
+    assert.equal(isValidVapidPrivateKey("A".repeat(43)), true);
+    assert.equal(isValidVapidPrivateKey("sb_secret_" + "A".repeat(31)), false);
+    assert.equal(isValidVapidPrivateKey(undefined), false);
   });
 });
 

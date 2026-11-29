@@ -20,7 +20,7 @@ const subscriptionSchema = z.object({
 
 const SESSION_EXPIRED = "Sua sessão expirou. Saia da conta e entre de novo.";
 const NOT_CONFIGURED =
-  "O servidor ainda não tem as chaves de notificação. Confira as variáveis VAPID na Vercel e faça o redeploy.";
+  "O servidor não tem chaves VAPID válidas e formando par. Confira NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY e VAPID_SUBJECT na Vercel (Production) e faça o redeploy.";
 const REJECTED =
   "O serviço de push recusou o envio: as chaves VAPID do site e do servidor não conferem. Confira NEXT_PUBLIC_VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY na Vercel, faça o redeploy e ative os lembretes de novo.";
 

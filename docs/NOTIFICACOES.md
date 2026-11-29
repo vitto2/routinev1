@@ -24,8 +24,25 @@ O plano Hobby da Vercel só aceita cron diário, por isso o agendamento fica no 
 ## Configuração (uma vez)
 
 ### 1. Migrations
-No SQL Editor do Supabase, rode `supabase/migrations/0003_onboarding_push.sql` e, depois, `supabase/migrations/0005_pending_nudges.sql` (pode rodar de novo sem problema).
+No SQL Editor do Supabase, rode `supabase/migrations/0003_onboarding_push.sql` **uma vez**. Ela não pode ser rodada de novo: a segunda execução dá erro `already exists`, porque as policies têm nome fixo. Depois rode `supabase/migrations/0005_pending_nudges.sql` (esta pode rodar de novo sem problema).
 Sem a `0003` as assinaturas não são salvas. Sem a `0005` os avisos de tarefas pendentes ficam desligados; os outros continuam.
+
+Para conferir o que já está aplicado, rode no SQL Editor:
+
+```sql
+select
+  to_regclass('public.push_subscriptions') is not null as m0003_tabela_push,
+  exists (select 1 from pg_policies where schemaname = 'public'
+          and tablename = 'push_subscriptions' and policyname = 'own push_subscriptions') as m0003_politica_push,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'tasks' and column_name = 'reminded_at') as m0003_tasks_reminded_at,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'profiles' and column_name = 'onboarded_at') as m0003_profiles_onboarded_at,
+  exists (select 1 from information_schema.columns where table_schema = 'public'
+          and table_name = 'profiles' and column_name = 'last_nudge_key') as m0005_last_nudge_key;
+```
+
+Tudo `true` = 0003 e 0005 aplicadas. Um `m0003_*` `false` = falta a 0003. `m0005_last_nudge_key` `false` = falta a 0005.
 
 ### 2. Gerar as chaves VAPID
 No seu computador:
@@ -40,15 +57,17 @@ Guarde a **Private Key** só na Vercel. Nunca a coloque no repositório nem em c
 
 | Variável | Valor |
 |---|---|
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Key gerada no passo 2 |
-| `VAPID_PRIVATE_KEY` | Private Key gerada no passo 2 |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Key gerada no passo 2: 87 caracteres, começa com `B` |
+| `VAPID_PRIVATE_KEY` | Private Key gerada no passo 2: 43 caracteres |
 | `VAPID_SUBJECT` | `mailto:seu-email@exemplo.com` (com `mailto:` no começo) |
 | `CRON_SECRET` | um texto aleatório longo (ex.: saída de `openssl rand -hex 32`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings > API Keys > secret / service_role |
 
 A `SUPABASE_SERVICE_ROLE_KEY` ignora o RLS: use só na Vercel, sem prefixo `NEXT_PUBLIC_`.
-Depois de salvar, faça um **Redeploy** (variáveis `NEXT_PUBLIC_*` entram no build).
+Depois de salvar, faça um **Redeploy** (variáveis `NEXT_PUBLIC_*` entram no build). Cada variável precisa ter o ambiente **Production** marcado, e no redeploy desmarque *Use existing Build Cache*, se aparecer.
 Se trocar o par de chaves VAPID, toda a inscrição antiga deixa de valer: cada aparelho precisa tocar em **Desativar** e depois em **Ativar lembretes**.
+
+**Não use chaves do Supabase aqui.** `sb_publishable_…` e `sb_secret_…` são chaves do Supabase e não servem para VAPID. A chave pública VAPID é gerada pelo comando do passo 2 (87 caracteres); o navegador recusa qualquer outra coisa com `InvalidAccessError`.
 
 ### 4. Agendar o envio
 Edite e rode `supabase/cron_reminders.sql` no SQL Editor (troque o domínio e o `CRON_SECRET`).
@@ -58,6 +77,21 @@ Edite e rode `supabase/cron_reminders.sql` no SQL Editor (troque o domínio e o 
 2. Toque em **Enviar teste**: a notificação deve chegar na hora. Se aparecer um erro, a mensagem diz a causa (tabela abaixo).
 3. Crie uma tarefa para hoje: o aviso com o nome dela sai no próximo horário (9h, 12h, 15h, 18h ou 21h).
 4. Crie uma tarefa para daqui a ~20 min com horário: ela deve avisar 15 min antes.
+5. Confira o cron pelo terminal, sem colar o segredo no chat:
+
+```bash
+read -rs CRON_SECRET && export CRON_SECRET
+curl -i -X POST "https://SEU-DOMINIO.vercel.app/api/cron/reminders" -H "Authorization: Bearer $CRON_SECRET"
+```
+
+| Resposta | Significa |
+|---|---|
+| `200` com `"ok":true` | Cron funcionando: segredo certo, chaves VAPID válidas e formando par, tabelas certas |
+| `401` | `CRON_SECRET` diferente do que está no SQL do cron (ou na Vercel) |
+| `503` `push not configured` | Falta uma das três variáveis, ou as chaves não são válidas ou não formam par. Passo 3 e redeploy |
+| `500` `failed` | Falta `SUPABASE_SERVICE_ROLE_KEY`, ou falta a tabela da 0003. Veja os logs da Vercel (`[cron/reminders]`) |
+
+Essa chamada roda o cron de verdade: se estiver num dos horários e houver tarefa pendente, o aviso chega no aparelho.
 
 ## Instalar no celular e no computador
 
@@ -76,7 +110,8 @@ As mensagens aparecem na própria tela de Perfil (e no onboarding).
 
 | Mensagem | Causa | O que fazer |
 |---|---|---|
-| "O servidor ainda não tem as chaves de notificação" | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` ou `VAPID_SUBJECT` ausente na Vercel, ou sem redeploy | Preencher as variáveis (passo 3) e fazer o redeploy |
+| "A chave pública das notificações ... não é uma chave VAPID válida" (no card do Perfil) | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` ausente no build, ou com valor que não é a chave pública VAPID (ex.: de outro serviço) | Gerar o par (passo 2), colocar a pública na variável e fazer o redeploy |
+| "O servidor não tem chaves VAPID válidas e formando par" (ao tocar em Enviar teste) | Uma das três variáveis ausente, com formato errado, ou pública e privada de pares diferentes | Passo 3 e redeploy |
 | "O serviço de push recusou o envio: as chaves VAPID..." | As duas chaves não formam um par, ou o par mudou depois de ativar | Conferir as duas variáveis, redeploy, depois **Desativar** e **Ativar lembretes** |
 | "A tabela de notificações não existe no Supabase" | migration 0003 não rodada | Rodar a `0003` |
 | "O Supabase recusou salvar este aparelho (RLS...)" | policy de `push_subscriptions` diferente da migration 0003 | Conferir a policy |

@@ -1,6 +1,11 @@
 import "server-only";
+import { createECDH } from "node:crypto";
 import webpush from "web-push";
-import { normalizeVapidSubject } from "@/lib/notifications/vapid";
+import {
+  isValidVapidPrivateKey,
+  isValidVapidPublicKey,
+  normalizeVapidSubject,
+} from "@/lib/notifications/vapid";
 
 export interface PushPayload {
   title: string;
@@ -26,11 +31,29 @@ export type PushResult =
   | { status: "rejected"; statusCode: number }
   | { status: "error"; message: string };
 
+/** As duas chaves formam um par? A pública tem de ser a que sai da privada (gerados juntos). */
+export function vapidPairMatches(publicKey: string, privateKey: string): boolean {
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(Buffer.from(privateKey, "base64url"));
+    return ecdh.getPublicKey().equals(Buffer.from(publicKey, "base64url"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Configurado = assunto presente, chave pública e privada com o formato certo e formando um par.
+ * Presença não basta: com chave errada o envio falha em silêncio, e o cron responderia 200.
+ */
 export function isPushConfigured() {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
   return Boolean(
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY &&
-      process.env.VAPID_PRIVATE_KEY &&
-      process.env.VAPID_SUBJECT,
+    process.env.VAPID_SUBJECT &&
+      isValidVapidPublicKey(publicKey) &&
+      isValidVapidPrivateKey(privateKey) &&
+      vapidPairMatches(publicKey as string, privateKey as string),
   );
 }
 

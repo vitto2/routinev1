@@ -21,6 +21,9 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   if (!isPushConfigured()) {
+    console.error(
+      "[cron/reminders] push não configurado: confira NEXT_PUBLIC_VAPID_PUBLIC_KEY (87 caracteres), VAPID_PRIVATE_KEY e VAPID_SUBJECT na Vercel",
+    );
     return NextResponse.json({ error: "push not configured" }, { status: 503 });
   }
 
