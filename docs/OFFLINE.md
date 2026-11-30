@@ -40,7 +40,6 @@ criar conta. Se você tentar offline, o app avisa que não foi possível.
   `/progress` ou `/profile`; sem cópia, mostra `/offline.html`. Não guarda redirecionamentos
   (ex.: sessão expirada indo para o login) nem respostas de erro.
 - **Arquivos estáticos** (`/_next/static/`, `/icons/`): servidos do cache e atualizados em segundo plano.
-- **Push:** os mesmos handlers de notificação de antes.
 - Só é registrado no app publicado (não em `npm run dev`).
 
 ## Privacidade

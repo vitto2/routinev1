@@ -10,8 +10,7 @@ janela anônima.
 ## 0. Preparação
 
 - [ ] `supabase/migrations/0004_v2.sql` rodada no SQL Editor (pode rodar de novo sem problema).
-- [ ] `supabase/migrations/0005_pending_nudges.sql` rodada no SQL Editor (pode rodar de novo sem problema).
-- [ ] No formulário de hábito aparecem os campos **Rotina**, **Lembrete** e **Desafio**.
+- [ ] No formulário de hábito aparecem os campos **Rotina** e **Desafio**.
 
 ## 1. Conta
 
@@ -54,23 +53,19 @@ janela anônima.
 - [ ] Retomar: o hábito volta e a sequência **não** foi zerada.
 - [ ] Pausar todos os hábitos e retomar.
 
-## 6. Rotinas, desafios e lembrete por hábito (depois da 0004)
+## 6. Rotinas e desafios (depois da 0004)
 
 - [ ] Perfil → Rotinas: criar "Manhã"; reordenar com os botões subir/descer.
 - [ ] Atribuir um hábito à rotina: Hoje agrupa os hábitos sob o nome dela.
 - [ ] Hábito com desafio de 21 dias: aparece "Desafio: dia 1/21" e um cartão em Progresso.
-- [ ] Hábito com **Lembrete** ~10 min à frente (precisa do push ativo): chega a notificação (o cron roda
-      a cada 5 min, então pode levar até 5 min a mais).
 
-## 7. Notificações (Perfil)
+## 7. Avisos pelo iPhone (atalho do app Atalhos)
 
-- [ ] **Ativar lembretes**, permitir no Chrome, tocar **Enviar teste**: a notificação chega.
-- [ ] Com uma tarefa pendente para hoje, o aviso chega no próximo horário (9h, 12h, 15h, 18h ou 21h) e traz o nome dela.
-- [ ] Sem nada pendente, o horário passa sem aviso.
-- [ ] Tocar na notificação abre o app em Hoje.
-- [ ] **Sair** da conta e, em outra conta, **Enviar teste**: **não** deve chegar neste aparelho (a
-      assinatura é cancelada ao sair).
-- [ ] No iPhone só funciona com o app instalado na Tela de Início.
+- [ ] O card **Avisos pelo iPhone** no Perfil mostra o link (`https://…/api/pendentes?token=…`).
+- [ ] Com o atalho criado, tocar ▶ com uma tarefa pendente para hoje: a notificação chega com o nome dela.
+- [ ] Sem nada pendente, tocar ▶ não mostra notificação.
+- [ ] Com o link trocado ou sem o `token=`, o atalho mostra "Link inválido.".
+- [ ] As automações disparam nos horários escolhidos, sem precisar abrir o app.
 
 ## 8. Exportar
 

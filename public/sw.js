@@ -1,4 +1,4 @@
-/* Service worker do Routine: cache de assets estáticos, páginas principais offline e push. */
+/* Service worker do Routine: cache de assets estáticos e páginas principais offline. */
 const VERSION = "routine-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 // Termina em "-pages": o app apaga todos os caches com esse sufixo ao sair da conta.
@@ -78,40 +78,4 @@ self.addEventListener("fetch", (event) => {
       }),
     );
   }
-});
-
-self.addEventListener("push", (event) => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = { body: event.data ? event.data.text() : "" };
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(payload.title || "Routine", {
-      body: payload.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      tag: payload.tag || "routine",
-      data: { url: payload.url || "/today" },
-    }),
-  );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const target = new URL(event.notification.data?.url || "/today", self.location.origin).href;
-
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      for (const client of windows) {
-        if ("focus" in client) {
-          client.navigate(target);
-          return client.focus();
-        }
-      }
-      return self.clients.openWindow(target);
-    }),
-  );
 });

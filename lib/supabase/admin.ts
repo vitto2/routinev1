@@ -4,7 +4,7 @@ import type { Database } from "@/types/database.types";
 
 /**
  * Cliente com service role: IGNORA o RLS. Use apenas em rotas de servidor
- * protegidas por segredo (ex.: /api/cron/reminders), nunca em código que
+ * protegidas por segredo (ex.: /api/pendentes), nunca em código que
  * receba input de usuário sem validar, e nunca importe em Client Components.
  */
 export function createAdminClient() {

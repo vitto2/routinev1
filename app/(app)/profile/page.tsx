@@ -10,7 +10,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { TimezoneSync } from "@/components/auth/TimezoneSync";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InstallButton } from "@/components/pwa/InstallButton";
-import { EnableNotifications } from "@/components/notifications/EnableNotifications";
+import { AtalhoCard } from "@/components/notifications/AtalhoCard";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { ListRow, RowChevron } from "@/components/ui/list-row";
 import { Panel } from "@/components/ui/panel";
@@ -43,7 +43,7 @@ export default async function ProfilePage() {
           <ThemeToggle />
         </Panel>
 
-        <EnableNotifications />
+        <AtalhoCard userId={user.id} />
         <InstallButton />
         <PauseCard
           today={today}

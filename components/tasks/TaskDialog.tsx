@@ -134,7 +134,7 @@ function TaskForm({
         label="Horário"
         optionalHint
         error={errors.due_time}
-        hint="Com horário, você recebe um lembrete 15 minutos antes."
+        hint="Com horário, a hora aparece na tarefa."
       >
         {(props) => (
           <div className="flex items-center gap-2">

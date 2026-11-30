@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { surfaceVariants } from "@/components/ui/surface";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { EnableNotifications } from "@/components/notifications/EnableNotifications";
 
 const STEPS = 4;
 
@@ -375,7 +374,6 @@ function DoneStep({ areaCount, habitCount }: { areaCount: number; habitCount: nu
             : "Seu painel está vazio por enquanto. Use o botão + para criar hábitos e tarefas quando quiser."}
         </DialogDescription>
       </div>
-      <EnableNotifications variant="onboarding" />
     </div>
   );
 }

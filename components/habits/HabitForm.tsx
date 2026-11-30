@@ -78,7 +78,6 @@ export function HabitForm({
   const [target, setTarget] = useState(habit?.target_value?.toString() ?? "");
   const [icon, setIcon] = useState<string | null>(habit?.icon ?? null);
   const [color, setColor] = useState<string | null>(habit?.color ?? null);
-  const [reminderTime, setReminderTime] = useState(habit?.reminder_time?.slice(0, 5) ?? "");
   const [routineId, setRoutineId] = useState(habit?.routine_id ?? NO_ROUTINE);
   const [challengeDays, setChallengeDays] = useState<number | null>(habit?.challenge_days ?? null);
   const [challengeStart, setChallengeStart] = useState(habit?.challenge_start_date ?? today);
@@ -123,7 +122,6 @@ export function HabitForm({
     schedule,
     ...(schemaV2
       ? {
-          reminder_time: reminderTime || null,
           routine_id: routineId === NO_ROUTINE ? null : routineId,
           challenge_days: challengeDays,
           challenge_start_date: challengeDays ? challengeStart || today : null,
@@ -443,35 +441,6 @@ export function HabitForm({
         </p>
         </fieldset>
       </div>
-
-      {schemaV2 ? (
-        <Field
-          id="habit-reminder"
-          label="Lembrete"
-          optionalHint
-          error={errors.reminder_time}
-          hint="Avisamos nesse horário se o hábito ainda não foi feito (ative as notificações no Perfil)."
-        >
-          {(props) => (
-            <div className="flex items-center gap-2">
-              <Input
-                {...props}
-                type="time"
-                value={reminderTime}
-                onChange={(e) => {
-                  setReminderTime(e.target.value);
-                  clear("reminder_time");
-                }}
-              />
-              {reminderTime ? (
-                <Button type="button" variant="ghost" onClick={() => setReminderTime("")}>
-                  Limpar
-                </Button>
-              ) : null}
-            </div>
-          )}
-        </Field>
-      ) : null}
 
       {schemaV2 && routines.length > 0 ? (
         <Field id="habit-routine" label="Rotina" optionalHint>
