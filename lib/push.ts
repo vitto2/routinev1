@@ -77,6 +77,22 @@ function configure(): boolean {
   }
 }
 
+/**
+ * Monta a requisição de envio (cabeçalhos e corpo cifrado) sem enviar nada. É a mesma que o
+ * sendPush manda; fica separada para os testes conferirem a assinatura VAPID e a criptografia.
+ */
+export function buildPushRequest(subscription: StoredSubscription, payload: PushPayload) {
+  if (!configure()) throw new Error("VAPID não configurado ou inválido");
+  return webpush.generateRequestDetails(
+    {
+      endpoint: subscription.endpoint,
+      keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+    },
+    JSON.stringify(payload),
+    { TTL: 60 * 60 },
+  );
+}
+
 export async function sendPush(
   subscription: StoredSubscription,
   payload: PushPayload,
