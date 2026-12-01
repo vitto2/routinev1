@@ -31,7 +31,7 @@ export function EmptyState({
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       {actionLabel && actionHref ? (
         // Link com a aparência de botão: continua sendo um <a> (semântica de navegação).
-        <Link href={actionHref} className={buttonVariants({ size: "sm", className: "mt-2" })}>
+        <Link href={actionHref} className={buttonVariants({ className: "mt-2" })}>
           {actionLabel}
         </Link>
       ) : null}
