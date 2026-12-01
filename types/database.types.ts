@@ -11,6 +11,8 @@ export type ScheduleType =
   | "specific_date"
   | "interval";
 export type TaskPriority = "low" | "medium" | "high";
+export type FinanceKind = "income" | "expense";
+export type FinancePaymentMethod = "pix" | "credit" | "debit" | "cash" | "boleto" | "transfer" | "other";
 export type RoutinePeriod = "morning" | "afternoon" | "evening" | "custom";
 
 export interface Database {
@@ -216,6 +218,42 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["tasks"]["Insert"]>;
+        Relationships: [];
+      };
+      finance_entries: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: FinanceKind;
+          description: string;
+          amount_cents: number;
+          category: string;
+          payment_method: FinancePaymentMethod;
+          occurred_on: string;
+          installments_total: number | null;
+          installment_current: number | null;
+          recurring: boolean;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: FinanceKind;
+          description: string;
+          amount_cents: number;
+          category: string;
+          payment_method: FinancePaymentMethod;
+          occurred_on: string;
+          installments_total?: number | null;
+          installment_current?: number | null;
+          recurring?: boolean;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["finance_entries"]["Insert"]>;
         Relationships: [];
       };
       routines: {

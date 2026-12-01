@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, ListChecks, Repeat, Layers } from "lucide-react";
+import { Plus, ListChecks, Repeat, Layers, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { surfaceVariants } from "@/components/ui/surface";
@@ -39,7 +39,7 @@ export function QuickAddSheet({ today }: { today: string }) {
           <SheetHeader>
             <SheetTitle>Adicionar</SheetTitle>
           </SheetHeader>
-          <div className="grid grid-cols-3 gap-3 px-4 pb-6">
+          <div className="grid grid-cols-2 gap-3 px-4 pb-6">
             <QuickAddOption
               icon={ListChecks}
               label="Tarefa"
@@ -62,6 +62,14 @@ export function QuickAddSheet({ today }: { today: string }) {
               onClick={() => {
                 setOpen(false);
                 router.push("/pillars/new");
+              }}
+            />
+            <QuickAddOption
+              icon={Wallet}
+              label="Lançamento"
+              onClick={() => {
+                setOpen(false);
+                router.push("/financeiro/novo");
               }}
             />
           </div>

@@ -17,6 +17,9 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   quebra a sequência, notas por dia, edição de dias passados e **Desfazer**.
 - **Avisos no iPhone** pelo app Atalhos (tarefas pendentes com os nomes, nos horários que você escolher),
   **marcar offline**, **exportar CSV**, tema claro/escuro.
+- **Financeiro**: entradas e saídas com categoria e forma de pagamento (Pix, crédito, débito e outras),
+  compras **parceladas** (dívidas, com a parcela atual e o que falta), gastos **fixos** mensais, saldo do
+  mês, projeção dos próximos 6 meses e uma leitura automática do período.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
 ## Stack
@@ -28,9 +31,11 @@ Supabase (Postgres, Auth, RLS) · Vercel.
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
-   `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`.
+   `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`,
+   `0006_financeiro.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
    Sem a `0003`, o onboarding não aparece. Os avisos pelo iPhone não precisam de migration.
+   Sem a `0006`, a aba Financeiro mostra um aviso e o restante do app segue normal.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 
@@ -76,6 +81,7 @@ Antes de subir mudanças: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm r
 | `docs/PLAN.md` | plano técnico original (arquitetura, schema, regras) |
 | `docs/PLANO_V2.md` | as 14 funcionalidades da V2, decisões e limitações |
 | `docs/PLANO_V3.md` | evolução na home e visual Liquid Glass: pedido, pesquisa, decisões e verificação |
+| `docs/PLANO_FINANCEIRO.md` | aba Financeiro: pedido melhorado, regras de parcelas e projeção, critérios de aceite |
 | `docs/DESIGN.md` | sistema de design: vidro (Liquid Glass), escalas, componentes, gráficos e armadilhas |
 | `docs/NOTIFICACOES.md` | configurar os avisos pelo atalho do iPhone |
 | `docs/GOOGLE_LOGIN.md` | configurar o login com Google |
