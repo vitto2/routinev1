@@ -42,13 +42,24 @@ export function PauseCard({
       : "");
 
   return (
-    <Panel icon={PauseCircle} tone="warning" title="Pausa e férias" description={description}>
+    <Panel
+      icon={PauseCircle}
+      // Neutro sem pausa ativa (é um recurso, não um aviso); em tom de aviso quando já há pausa, como a faixa da Hoje.
+      tone={paused.length > 0 ? "warning" : "primary"}
+      title="Pausa e férias"
+      description={description}
+      className={
+        paused.length > 0
+          ? "border-warning/30 bg-gradient-to-br from-warning/12 to-warning/12 dark:border-warning/30"
+          : undefined
+      }
+    >
       {paused.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5" aria-label="Hábitos em pausa">
           {paused.map((habit) => (
             <li
               key={habit.id}
-              className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground"
+              className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-medium text-foreground"
             >
               {habit.name}
             </li>
@@ -64,6 +75,7 @@ export function PauseCard({
           onClick={() => setOpen(true)}
           disabled={habits.length === 0 || allPaused}
         >
+          <PauseCircle aria-hidden />
           Pausar hábitos
         </Button>
       </div>

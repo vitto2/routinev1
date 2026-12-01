@@ -155,6 +155,27 @@ for (const [theme, selector] of [["CLARO", ":root"], ["ESCURO", ".dark"]]) {
   check("gráfico: contorno primary / card (UI 3:1)", t.primary, t.card, 3);
   check("gráfico: texto do rótulo / card", t["muted-foreground"], t.card, 4.5);
 
+  // Vidro (.glass em app/globals.css): o cartão fica a ~72% (claro) ou ~66% (escuro) sobre o que
+  // está atrás. Atrás está a mancha mais forte do fundo "aurora" (.aurora), o pior caso possível.
+  // As cores abaixo repetem as stops de .aurora; se mudar lá, mude aqui também.
+  const aurora =
+    theme === "CLARO"
+      ? { color: "oklch(0.72 0.17 277)", alpha: 0.36, glass: 0.72 }
+      : { color: "oklch(0.5 0.2 277)", alpha: 0.4, glass: 0.66 };
+  const glassCard = over(t.card, over(parse(aurora.color), t.background, aurora.alpha), aurora.glass);
+  check("vidro: texto sobre o cartão", t.foreground, glassCard, 4.5);
+  check("vidro: texto secundário sobre o cartão", t["muted-foreground"], glassCard, 4.5);
+  check("vidro: primary (ação, aba, valor) sobre o cartão", t.primary, glassCard, 4.5);
+  check("vidro: sucesso (tendência) sobre o cartão (UI 3:1)", t.success, glassCard, 3);
+  check("vidro: aviso (ícone) sobre o cartão (UI 3:1)", t.warning, glassCard, 3);
+  check("vidro: vermelho (ícone) sobre o cartão (UI 3:1)", t.destructive, glassCard, 3);
+  check("vidro: borda do check sobre o cartão (UI 3:1)", t.input, glassCard, 3);
+  check("vidro: texto do botão de ação", t["primary-foreground"], t.primary, 4.5);
+  check("vidro: texto sobre tom de sucesso 12%", t.foreground, over(t.success, glassCard, 0.12), 4.5);
+  check("vidro: texto sobre tom de aviso 12%", t.foreground, over(t.warning, glassCard, 0.12), 4.5);
+  check("vidro: texto sobre o hero (primary 20%)", t.foreground, over(t.primary, glassCard, 0.2), 4.5);
+  check("vidro: texto secundário sobre o hero (primary 20%)", t["muted-foreground"], over(t.primary, glassCard, 0.2), 4.5);
+
   // cor de pilar: ícone/título = mistura com o texto; fundo = cor a 13% sobre o card
   for (const hex of PALETTE) {
     const base = hexToLinear(hex);

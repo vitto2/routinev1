@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Circle, Minus, X, type LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
 import { compareISO, formatDisplayDate, WEEKDAY_LABELS, weekdayOf } from "@/lib/dates";
 import { isQuotaOn, isScheduledOn } from "@/lib/scheduling";
 import { cn } from "@/lib/utils";
@@ -27,14 +27,6 @@ function statusFor(
   return "missed";
 }
 
-/** Ícones do mesmo tamanho (16 px) em todas as células: nada de caracteres de texto com larguras diferentes. */
-const ICON: Record<CellStatus, LucideIcon> = {
-  done: Check,
-  missed: X,
-  pending: Circle,
-  "not-scheduled": Minus,
-};
-
 const LABEL: Record<CellStatus, string> = {
   done: "Feito",
   missed: "Não feito",
@@ -42,22 +34,32 @@ const LABEL: Record<CellStatus, string> = {
   "not-scheduled": "Não programado",
 };
 
-const STYLE: Record<CellStatus, string> = {
-  done: "text-success",
-  missed: "text-destructive",
-  pending: "text-muted-foreground",
-  "not-scheduled": "text-muted-foreground/70",
-};
+/**
+ * O estado está na FORMA (a mesma linguagem da tira de dias da home): feito = disco com check ·
+ * não feito = anel · em aberto = anel tracejado · não programado = traço. A cor só reforça.
+ */
+function StatusMark({ status, size = "cell" }: { status: CellStatus; size?: "cell" | "legend" }) {
+  const box = size === "cell" ? "size-5" : "size-4";
 
-function StatusIcon({ status }: { status: CellStatus }) {
-  const Icon = ICON[status];
-  return (
-    <Icon
-      className={cn("size-4", STYLE[status], status === "pending" && "size-3.5")}
-      strokeWidth={status === "done" || status === "missed" ? 3 : 2}
-      aria-hidden
-    />
-  );
+  if (status === "done") {
+    return (
+      <span
+        aria-hidden
+        className={cn("flex items-center justify-center rounded-full bg-success text-success-foreground", box)}
+      >
+        <Check className="size-3.5" strokeWidth={3} />
+      </span>
+    );
+  }
+  if (status === "missed") {
+    return <span aria-hidden className={cn("rounded-full border-2 border-destructive/70", box)} />;
+  }
+  if (status === "pending") {
+    return (
+      <span aria-hidden className={cn("rounded-full border-2 border-dashed border-muted-foreground", box)} />
+    );
+  }
+  return <span aria-hidden className="h-0.5 w-2.5 rounded-full bg-muted-foreground/60" />;
 }
 
 export function WeekGrid({
@@ -79,17 +81,17 @@ export function WeekGrid({
         data-ui="week-grid"
         className={cn(surfaceVariants({ padding: "none" }), "overflow-hidden")}
       >
-        {/* Colunas fixas: o nome ocupa o que sobra e os 7 dias cabem na tela do celular. */}
-        <table className="w-[calc(100%-0.5rem)] table-fixed text-center">
+        {/* Largura dada ao nome (40%) e células iguais que encolhem: o nome quebra em no máximo duas linhas. */}
+        <table className="w-full table-fixed text-center">
           <colgroup>
-            <col className="w-[26%]" />
+            <col className="w-[40%]" />
             {days.map((day) => (
               <col key={day} />
             ))}
           </colgroup>
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="px-3 py-3 text-left text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="py-3 pr-1.5 pl-3 text-left text-xs font-semibold text-muted-foreground">
                 Hábito
               </th>
               {days.map((day) => (
@@ -119,8 +121,8 @@ export function WeekGrid({
           <tbody>
             {habits.map((habit) => (
               <tr key={habit.id} className="border-b border-border last:border-0">
-                <th scope="row" className="px-3 py-2 text-left text-sm font-medium leading-snug">
-                  <span className="line-clamp-2 break-words">{habit.name}</span>
+                <th scope="row" className="py-2.5 pr-1.5 pl-3 text-left text-sm leading-snug font-medium">
+                  <span className="break-words">{habit.name}</span>
                 </th>
                 {days.map((day) => {
                   const status = statusFor(
@@ -140,13 +142,13 @@ export function WeekGrid({
                         <Link
                           href={`/day/${day}`}
                           aria-label={`${LABEL[status]}, ${habit.name}, ${formatDisplayDate(day)}. Abrir o dia`}
-                          className="flex h-12 items-center justify-center rounded-lg transition-colors hover:bg-accent"
+                          className="flex h-12 items-center justify-center rounded-md transition-colors hover:bg-accent"
                         >
-                          <StatusIcon status={status} />
+                          <StatusMark status={status} />
                         </Link>
                       ) : (
-                        <span className="flex h-12 items-center justify-center">
-                          <StatusIcon status={status} />
+                        <span className={cn("flex h-12 items-center justify-center", isFuture && "opacity-40")}>
+                          <StatusMark status={status} />
                         </span>
                       )}
                     </td>
@@ -158,10 +160,10 @@ export function WeekGrid({
         </table>
       </div>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+      <ul aria-label="Legenda" className="flex flex-wrap gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground">
         {(["done", "missed", "pending", "not-scheduled"] as const).map((status) => (
           <li key={status} className="flex items-center gap-1.5">
-            <StatusIcon status={status} />
+            <StatusMark status={status} size="legend" />
             {LABEL[status].toLowerCase()}
           </li>
         ))}

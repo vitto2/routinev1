@@ -42,8 +42,8 @@ export default async function EditHabitPage({
         schemaV2={hasSchemaV2(profile)}
         routines={routines}
       />
-      {habit.active ? (
-        <div className="mt-6">
+      <div className="mt-6 space-y-3">
+        {habit.active ? (
           <HabitPauseControl
             habitId={habit.id}
             habitName={habit.name}
@@ -51,9 +51,7 @@ export default async function EditHabitPage({
             paused={pause.paused}
             resumesOn={pause.resumesOn}
           />
-        </div>
-      ) : null}
-      <div className="mt-6 border-t border-border pt-4">
+        ) : null}
         <ArchiveHabitButton habitId={habit.id} active={habit.active} />
       </div>
     </div>

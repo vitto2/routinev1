@@ -1,5 +1,6 @@
 /* Service worker do Routine: cache de assets estáticos e páginas principais offline. */
-const VERSION = "routine-v2";
+// v3: novo visual (Liquid Glass) e a home de evolução entra nas telas offline.
+const VERSION = "routine-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 // Termina em "-pages": o app apaga todos os caches com esse sufixo ao sair da conta.
 const PAGES_CACHE = `${VERSION}-pages`;
@@ -7,7 +8,7 @@ const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // Só estas telas ficam disponíveis sem internet (a última versão visitada).
-const OFFLINE_PAGES = new Set(["/today", "/week", "/progress", "/profile"]);
+const OFFLINE_PAGES = new Set(["/", "/today", "/week", "/progress", "/profile"]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Flame, ListChecks, Sparkles, TrendingUp } from "lucide-react";
@@ -26,6 +26,8 @@ export function OnboardingModal({ displayName }: { displayName: string | null })
   const [areas, setAreas] = useState<string[]>([]);
   const [habits, setHabits] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
+  // O foco abre na ação principal (e não em "Pular por enquanto", que vem antes na ordem do DOM).
+  const startRef = useRef<HTMLButtonElement>(null);
 
   const selectedAreas = LIFE_AREAS.filter((a) => areas.includes(a.id));
 
@@ -80,6 +82,7 @@ export function OnboardingModal({ displayName }: { displayName: string | null })
     <Dialog open={open} onOpenChange={() => undefined /* só fecha por Pular/Começar */}>
       <DialogContent
         showCloseButton={false}
+        initialFocus={startRef}
         className="max-h-[92svh] gap-0 overflow-y-auto p-0 sm:max-w-md"
       >
         <div className="flex items-center justify-between px-5 pt-5">
@@ -95,14 +98,15 @@ export function OnboardingModal({ displayName }: { displayName: string | null })
             ))}
           </div>
           {step < STEPS - 1 ? (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={skip}
               disabled={pending}
-              className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+              className="-mr-3 text-muted-foreground"
             >
               Pular por enquanto
-            </button>
+            </Button>
           ) : null}
         </div>
 
@@ -132,7 +136,7 @@ export function OnboardingModal({ displayName }: { displayName: string | null })
           ) : null}
 
           {step === 0 ? (
-            <Button size="lg" className="flex-1" onClick={() => setStep(1)}>
+            <Button ref={startRef} size="lg" className="flex-1" onClick={() => setStep(1)}>
               Vamos começar
               <ArrowRight aria-hidden />
             </Button>
@@ -180,9 +184,9 @@ function Welcome({ firstName }: { firstName?: string }) {
           icon={Sparkles}
           size="xl"
           tone="solid"
-          className="animate-check mx-auto bg-gradient-to-b from-indigo-500 to-indigo-700 text-white shadow-lg shadow-indigo-500/30"
+          className="animate-check mx-auto shadow-lg shadow-primary/30"
         />
-        <DialogTitle className="text-2xl font-semibold tracking-tight">
+        <DialogTitle className="font-display text-2xl font-bold tracking-tight">
           {firstName ? `Bem-vindo, ${firstName}!` : "Bem-vindo ao Routine!"}
         </DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
@@ -218,7 +222,7 @@ function AreasStep({
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <DialogTitle className="text-xl font-semibold tracking-tight">
+        <DialogTitle className="font-display text-xl font-bold tracking-tight">
           Quais áreas da sua vida você quer melhorar?
         </DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
@@ -252,10 +256,15 @@ function AreaCard({
   onClick: () => void;
 }) {
   const Icon = ICONS_BY_NAME[area.icon] ?? Sparkles;
-  // Quando ativo, anel e fundo usam a cor da própria área.
+  // Quando ativo, o anel e uma luz da cor da área por cima do vidro (gradiente, não cor sólida).
   const style = {
     animationDelay: `${index * 50}ms`,
-    ...(active ? { backgroundColor: `${area.color}14`, "--tw-ring-color": `color-mix(in oklab, ${area.color} 50%, var(--foreground))` } : {}),
+    ...(active
+      ? {
+          backgroundImage: `linear-gradient(${area.color}1f, ${area.color}1f)`,
+          "--tw-ring-color": `color-mix(in oklab, ${area.color} 50%, var(--foreground))`,
+        }
+      : {}),
   } as React.CSSProperties;
 
   return (
@@ -265,8 +274,9 @@ function AreaCard({
       aria-pressed={active}
       style={style}
       className={cn(
-        "animate-rise relative flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]",
-        active ? "border-transparent ring-2" : "border-border bg-card hover:bg-accent",
+        surfaceVariants({ tone: "card", padding: "md", interactive: true }),
+        "animate-rise relative flex flex-col items-start gap-2 text-left transition-[transform,border-color,box-shadow] duration-200",
+        active && "border-transparent ring-2",
       )}
     >
       <IconBadge icon={Icon} accent={area.color} />
@@ -298,7 +308,7 @@ function HabitsStep({
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <DialogTitle className="text-xl font-semibold tracking-tight">
+        <DialogTitle className="font-display text-xl font-bold tracking-tight">
           Vamos criar seus primeiros hábitos
         </DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
@@ -325,8 +335,10 @@ function HabitsStep({
                       aria-pressed={active}
                       style={{ animationDelay: `${i * 40}ms` }}
                       className={cn(
-                        "animate-rise flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-[transform,border-color,background-color] duration-200 active:scale-[0.98]",
-                        active ? "border-primary/40 bg-primary/5" : "border-border bg-card hover:bg-accent",
+                        surfaceVariants({ tone: "card", padding: "row", interactive: true }),
+                        "animate-rise flex min-h-14 w-full items-center gap-3 text-left transition-[transform,border-color,box-shadow] duration-200",
+                        // Selecionado: borda da cor primária e o check. Sem fundo sólido nem anel (apagaria o vidro).
+                        active && "border-primary/50",
                       )}
                     >
                       <span
@@ -365,9 +377,9 @@ function DoneStep({ areaCount, habitCount }: { areaCount: number; habitCount: nu
           shape="circle"
           tone="solid"
           strokeWidth={3}
-          className="animate-check mx-auto bg-emerald-500 text-white shadow-lg shadow-emerald-500/30"
+          className="animate-check mx-auto bg-success text-success-foreground shadow-lg shadow-success/30"
         />
-        <DialogTitle className="text-2xl font-semibold tracking-tight">Tudo pronto!</DialogTitle>
+        <DialogTitle className="font-display text-2xl font-bold tracking-tight">Tudo pronto!</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
           {habitCount > 0
             ? `Criamos ${areaCount} ${areaCount === 1 ? "pilar" : "pilares"} e ${habitCount} ${habitCount === 1 ? "hábito" : "hábitos"} para você começar hoje.`

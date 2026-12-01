@@ -8,7 +8,8 @@ import { getRoutines } from "@/lib/data/routines";
 import { getLogsForRange } from "@/lib/data/logs";
 import { QUICK_STREAK_WINDOW_DAYS, streaksFromLogs, windowStart } from "@/lib/data/streaks";
 import { getOverdueTasks, getTasksForDate } from "@/lib/data/tasks";
-import { todayISO, formatDisplayDate, currentHour, weekRangeOf } from "@/lib/dates";
+import { todayISO, currentHour, weekRangeOf } from "@/lib/dates";
+import { formatLongDate, greetingFor } from "@/lib/dates/long";
 import { activeScheduleOn, isQuotaOn, isScheduledOn } from "@/lib/scheduling";
 import { completionsIn, dailyScore } from "@/lib/scoring";
 import { routineStreak } from "@/lib/progress/routine";
@@ -24,6 +25,7 @@ import { TaskListItem } from "@/components/tasks/TaskListItem";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ScoreCard } from "@/components/progress/ScoreCard";
 import { SectionTitle } from "@/components/ui/section-title";
+import { buttonVariants } from "@/components/ui/button";
 import type { HabitLog, HabitWithSchedules } from "@/types/domain";
 
 /** Quantas tarefas atrasadas aparecem de cara; o resto fica atrás de "Ver mais". */
@@ -66,7 +68,7 @@ export default async function TodayPage() {
   const groups = groupByRoutine(todayHabits, routines);
   const currentPeriod = periodForHour(hour);
 
-  const greeting = getGreeting(hour);
+  const greeting = greetingFor(hour);
   const displayName = profile.display_name?.split(" ")[0];
 
   let habitIndex = 0;
@@ -102,9 +104,9 @@ export default async function TodayPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-4">
-        <div className="-mx-4 -mt-6 rounded-b-3xl bg-gradient-to-br from-primary/20 via-primary/5 to-transparent px-4 pb-5 pt-8">
-          <p className="text-sm font-medium text-muted-foreground">{formatDisplayDate(today)}</p>
-          <h1 className="text-2xl font-bold tracking-tight">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-muted-foreground">{formatLongDate(today)}</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight">
             {greeting}
             {displayName ? `, ${displayName}` : ""}.
           </h1>
@@ -176,7 +178,7 @@ export default async function TodayPage() {
         <SectionTitle
           aside={
             tasks.length > 0 ? (
-              <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {tasksDone}/{tasks.length}
               </span>
             ) : undefined
@@ -208,7 +210,12 @@ export default async function TodayPage() {
           </div>
           {overdue.length > OVERDUE_VISIBLE ? (
             <details className="group">
-              <summary className="flex h-10 cursor-pointer list-none items-center justify-center rounded-xl border border-dashed border-border text-sm font-medium text-muted-foreground hover:bg-accent/40 [&::-webkit-details-marker]:hidden">
+              <summary
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "w-full cursor-pointer list-none text-muted-foreground [&::-webkit-details-marker]:hidden",
+                })}
+              >
                 <span className="group-open:hidden">
                   Ver mais {overdue.length - OVERDUE_VISIBLE}
                 </span>
@@ -227,8 +234,3 @@ export default async function TodayPage() {
   );
 }
 
-function getGreeting(hour: number) {
-  if (hour < 12) return "Bom dia";
-  if (hour < 18) return "Boa tarde";
-  return "Boa noite";
-}

@@ -5,6 +5,7 @@ import { getHabitsWithSchedules } from "@/lib/data/habits";
 import { getRoutines } from "@/lib/data/routines";
 import { sortHabits } from "@/lib/routines/order";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { DeleteRoutineButton } from "@/components/routines/DeleteRoutineButton";
 import { RoutineForm } from "@/components/routines/RoutineForm";
 import { RoutineHabits } from "@/components/routines/RoutineHabits";
 
@@ -36,10 +37,13 @@ export default async function EditRoutinePage({
     .map((h) => ({ id: h.id, name: h.name }));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader title="Editar rotina" backHref="/routines" />
       <RoutineForm routine={routine} />
       <RoutineHabits routineId={routine.id} members={members} available={available} />
+      <div className="border-t border-border pt-4">
+        <DeleteRoutineButton routineId={routine.id} routineName={routine.name} />
+      </div>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { signIn, type AuthFormState } from "@/lib/actions/auth";
 import { focusFirstInvalid, useFormErrors } from "@/lib/forms";
 import { loginSchema } from "@/lib/validation/auth";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { surfaceVariants } from "@/components/ui/surface";
 import { Field } from "@/components/ui/form-field";
@@ -58,6 +58,8 @@ export function LoginForm({ googleError = false }: { googleError?: boolean }) {
       noValidate
       className={cn(surfaceVariants({ padding: "none" }), "space-y-5 p-6")}
     >
+      <h2 className="font-display text-2xl font-bold tracking-tight">Entrar</h2>
+
       {GOOGLE_ENABLED ? (
         <>
           <GoogleButton />
@@ -119,12 +121,13 @@ export function LoginForm({ googleError = false }: { googleError?: boolean }) {
         {pending ? "Entrando..." : "Entrar"}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Não tem conta?{" "}
-        <Link href="/signup" className="font-semibold text-primary underline-offset-4 hover:underline">
+      {/* Vidro interno: o botão em vidro aparece sobre ele, e não se confunde com o cartão. */}
+      <div className={cn(surfaceVariants({ tone: "inset", padding: "md" }), "space-y-3")}>
+        <p className="text-center text-sm text-muted-foreground">Não tem conta?</p>
+        <Link href="/signup" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
           Criar conta
         </Link>
-      </p>
+      </div>
     </form>
   );
 }

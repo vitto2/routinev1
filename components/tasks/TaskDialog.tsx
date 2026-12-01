@@ -207,7 +207,7 @@ export function TaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">
+          <DialogTitle className="font-display text-xl font-bold tracking-tight">
             {task ? "Editar tarefa" : "Nova tarefa"}
           </DialogTitle>
           <DialogDescription className="sr-only">

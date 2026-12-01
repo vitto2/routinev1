@@ -3,27 +3,31 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * Superfície padrão do app. Todo card usa esta receita (raio, borda, sombra e respiro)
- * para que nenhum fique com cantos, profundidade ou espaçamento diferente dos outros.
- * Veja docs/DESIGN.md.
+ * Superfície padrão do app: vidro (Liquid Glass). Toda superfície usa esta receita (raio, borda,
+ * brilho e respiro), para que nenhum cartão tenha profundidade ou espaçamento diferente. Veja
+ * docs/DESIGN.md e docs/PLANO_V3.md.
  *
- * - card: elevado (conteúdo principal)
- * - inset: rebaixado, sem sombra (dicas, avisos, fundos de grupo)
- * - success: estado de conclusão
- * - warning: aviso de situação (ex.: modo pausa)
- * - hero: resumo de destaque do topo de uma tela (um por tela)
- * - dashed: lugar vazio (estado vazio)
+ * - card: vidro, conteúdo principal
+ * - hero: vidro com uma luz de cor no canto; um por tela, para o número principal
+ * - inset: rebaixado, sem vidro (fundos de grupo e dicas)
+ * - success / warning / danger: vidro com um leve tom do estado
+ * - dashed: lugar vazio
+ *
+ * Não combine estas receitas com `bg-*` no mesmo elemento: o fundo já vem do vidro.
  */
-export const surfaceVariants = cva("rounded-2xl border", {
+export const surfaceVariants = cva("border", {
   variants: {
     tone: {
-      card: "border-border bg-card text-card-foreground shadow-sm",
-      inset: "border-transparent bg-muted/60 text-foreground",
-      success: "border-success/40 bg-success/10 text-card-foreground shadow-sm",
-      warning: "border-warning/40 bg-warning/10 text-foreground",
-      danger: "border-destructive/40 bg-destructive/10 text-foreground",
-      hero: "border-border bg-gradient-to-br from-primary/15 via-card to-card text-card-foreground shadow-sm",
-      dashed: "border-dashed border-border bg-transparent",
+      card: "glass rounded-2xl border-white/40 text-card-foreground dark:border-white/10",
+      hero: "glass rounded-3xl border-white/50 bg-gradient-to-br from-primary/20 via-primary/5 to-transparent text-card-foreground dark:border-white/10",
+      inset: "rounded-2xl border-transparent bg-muted/55 text-foreground backdrop-blur-xl",
+      success:
+        "glass rounded-2xl border-success/30 bg-gradient-to-br from-success/12 to-success/12 text-card-foreground",
+      warning:
+        "glass rounded-2xl border-warning/30 bg-gradient-to-br from-warning/12 to-warning/12 text-foreground",
+      danger:
+        "glass rounded-2xl border-destructive/30 bg-gradient-to-br from-destructive/10 to-destructive/10 text-foreground",
+      dashed: "rounded-2xl border-dashed border-muted-foreground/40 bg-card/40 text-foreground backdrop-blur-xl",
     },
     padding: {
       none: "",
@@ -33,7 +37,7 @@ export const surfaceVariants = cva("rounded-2xl border", {
       md: "p-4",
     },
     interactive: {
-      true: "transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+      true: "glass-interactive cursor-pointer transition-[transform,box-shadow] duration-200 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
       false: "",
     },
   },

@@ -16,12 +16,12 @@ import { usePendingEntry } from "@/lib/offline/store";
 import { celebrationMessage, type StreakUnit } from "@/lib/gamification";
 import {
   ICONS_BY_NAME,
-  accentStyles,
   readableOn,
   DEFAULT_ACCENT,
 } from "@/lib/constants/appearance";
 import { HabitNoteDialog } from "@/components/habits/HabitNoteDialog";
 import { StreakBadge } from "@/components/habits/StreakBadge";
+import { Button } from "@/components/ui/button";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { surfaceVariants } from "@/components/ui/surface";
 import type { HabitLog, HabitWithSchedules } from "@/types/domain";
@@ -62,7 +62,7 @@ function CheckCircle({ done, color }: { done: boolean; color: string }) {
       data-ui="check"
       className={cn(
         "flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200",
-        done ? "animate-check border-transparent" : "border-input bg-card",
+        done ? "animate-check border-transparent" : "border-input bg-card/80",
       )}
       style={done ? { backgroundColor: color, color: readableOn(color) } : undefined}
     >
@@ -144,7 +144,6 @@ export function HabitListItem({
   const note = noteOverride === undefined ? (log?.note ?? null) : noteOverride;
 
   const accentColor = color || DEFAULT_ACCENT;
-  const accent = accentStyles(accentColor);
   const Icon = iconName ? ICONS_BY_NAME[iconName] : undefined;
 
   function announce(result: LogResult, undo: () => void) {
@@ -218,8 +217,8 @@ export function HabitListItem({
   }
 
   const delay = { animationDelay: `${Math.min(index, 8) * 40}ms` };
-  // Sempre presente (com um ponto quando não há ícone), para as linhas ficarem alinhadas.
-  const bubble = <IconBadge icon={Icon} size="sm" accent={accentColor} />;
+  // Sempre presente (com um ponto quando não há ícone): mesma coluna de 40 px que a FocusRow.
+  const bubble = <IconBadge icon={Icon} size="md" accent={accentColor} />;
 
   const noteDialog = (
     <HabitNoteDialog
@@ -255,7 +254,10 @@ export function HabitListItem({
 
   const body = (
     <>
-      <CheckCircle done={state.completed} color={accentColor} />
+      {/* Coluna do check com 40 px (alvo de toque), igual ao check da FocusRow. */}
+      <span className="flex size-10 shrink-0 items-center justify-center">
+        <CheckCircle done={state.completed} color={accentColor} />
+      </span>
       <span className="min-w-0 flex-1">
         <span
           className={cn(
@@ -277,17 +279,23 @@ export function HabitListItem({
     </>
   );
 
+  // Concluído: a cor do hábito entra como gradiente de fundo, por cima do vidro. Um
+  // backgroundColor aqui apagaria o vidro (ver docs/DESIGN.md, armadilhas).
+  const doneTint = state.completed
+    ? { backgroundImage: `linear-gradient(${accentColor}14, ${accentColor}14)` }
+    : undefined;
+
   return (
     <div
       data-ui="habit-row"
-      style={{ ...delay, ...(state.completed ? accent.soft : undefined) }}
+      style={{ ...delay, ...doneTint }}
       className={cn(
         surfaceVariants({ padding: "none" }),
         "animate-rise transition-colors duration-200",
         state.completed && "border-transparent",
       )}
     >
-      {/* Cabeçalho idêntico nos dois tipos: [check 32] [nome e detalhes] [ícone 32] [nota 40] */}
+      {/* Cabeçalho idêntico nos dois tipos: [check 40] [nome e detalhes] [ícone 40] [nota 40] */}
       <div className="flex min-h-16 items-center">
         {isProgress ? (
           <div className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2">{body}</div>
@@ -352,7 +360,7 @@ function ProgressControls({
             style={{ width: `${percent}%`, backgroundColor: color }}
           />
         </div>
-        <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-muted-foreground">
+        <span className="shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground">
           {value}
           {target ? `/${target}` : ""} {unit}
         </span>
@@ -360,33 +368,33 @@ function ProgressControls({
 
       <div className="flex items-center gap-2">
         {increments.map((inc) => (
-          <button
+          <Button
             key={inc}
             type="button"
+            variant="outline"
             onClick={() => onChange(value + inc)}
-            className="flex h-10 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-sm font-medium transition-[transform,background-color] duration-150 hover:bg-accent active:scale-95"
+            className="gap-1.5 rounded-full px-3.5"
           >
             <Plus className="size-4" aria-hidden />
             {inc}
             {unit}
-          </button>
+          </Button>
         ))}
 
         {/* Sempre ocupa o lugar: o resto da linha não "pula" quando o botão aparece. */}
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon"
           onClick={() => onChange(Math.max(0, value - (increments[0] ?? 1)))}
           disabled={value <= 0}
           tabIndex={value > 0 ? 0 : -1}
           aria-hidden={value <= 0}
           aria-label={`Remover ${increments[0]} ${unit}`}
-          className={cn(
-            "ml-auto flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-muted-foreground transition-[transform,background-color] duration-150 hover:bg-accent active:scale-95",
-            value <= 0 && "invisible",
-          )}
+          className={cn("ml-auto rounded-full text-muted-foreground", value <= 0 && "invisible")}
         >
           <Minus className="size-5" aria-hidden />
-        </button>
+        </Button>
       </div>
     </div>
   );

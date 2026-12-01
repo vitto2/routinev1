@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { getOrCreateProfile } from "@/lib/data/profile";
@@ -17,6 +17,7 @@ import {
   todayISO,
 } from "@/lib/dates";
 import { buildMonthGrid } from "@/lib/progress/calendar";
+import { EmptyState } from "@/components/layout/EmptyState";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MonthCalendar } from "@/components/progress/MonthCalendar";
 import { buttonVariants } from "@/components/ui/button";
@@ -75,7 +76,7 @@ export default async function CalendarPage({
         ) : (
           <IconLinkOff icon={ChevronLeft} />
         )}
-        <h2 className="flex-1 text-center text-lg font-bold" aria-live="polite">
+        <h2 className="font-display flex-1 text-center text-xl font-bold tracking-tight" aria-live="polite">
           {capitalize(monthLabel(month))}
         </h2>
         {hasNext ? (
@@ -89,22 +90,31 @@ export default async function CalendarPage({
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <StatTile
-          label="Consistência"
-          value={grid.month.percent !== null ? `${Math.round(grid.month.percent * 100)}%` : "—"}
+      {habits.length === 0 ? (
+        <EmptyState
+          icon={CalendarDays}
+          title="Você ainda não tem hábitos."
+          description="Crie hábitos para ver aqui o desempenho de cada dia do mês."
+          actionLabel="Criar hábito"
+          actionHref="/habits/new"
         />
-        <StatTile label="Dias com 100%" value={String(grid.perfectDays)} />
-        <StatTile label="Dias com hábitos" value={String(grid.scoredDays)} />
-      </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            <StatTile
+              label="Consistência"
+              value={grid.month.percent !== null ? `${Math.round(grid.month.percent * 100)}%` : "—"}
+            />
+            <StatTile label="Dias com 100%" value={String(grid.perfectDays)} />
+            <StatTile label="Dias com hábitos" value={String(grid.scoredDays)} />
+          </div>
 
-      <MonthCalendar month={month} grid={grid} />
+          <MonthCalendar month={month} grid={grid} />
+        </>
+      )}
 
       {month !== currentMonth ? (
-        <Link
-          href="/progress/calendar"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
+        <Link href="/progress/calendar" className={buttonVariants({ variant: "outline" })}>
           Ir para o mês atual
         </Link>
       ) : null}

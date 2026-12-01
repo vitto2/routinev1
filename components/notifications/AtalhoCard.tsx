@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { BellRing } from "lucide-react";
 import { Panel } from "@/components/ui/panel";
 import { atalhoSecret, makeAtalhoToken } from "@/lib/notifications/atalho";
+import { cn } from "@/lib/utils";
+import { surfaceVariants } from "@/components/ui/surface";
 
 /**
  * Link pessoal do atalho do iPhone. A página é dinâmica (usa a sessão), então o link
@@ -31,7 +33,9 @@ export async function AtalhoCard({ userId }: { userId: string }) {
       title="Avisos pelo iPhone"
       description="Copie este link para o atalho do app Atalhos. O passo a passo está no guia de notificações."
     >
-      <p className="break-all rounded-xl bg-muted p-3 font-mono text-xs">{link}</p>
+      <p className={cn(surfaceVariants({ tone: "inset", padding: "row" }), "break-all font-mono text-xs")}>
+        {link}
+      </p>
       <p className="text-xs text-muted-foreground">
         Quem tiver este link vê suas tarefas pendentes. Trate como senha.
       </p>

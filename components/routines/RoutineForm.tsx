@@ -3,8 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
-import { createRoutine, deleteRoutine, updateRoutine } from "@/lib/actions/routines";
+import { createRoutine, updateRoutine } from "@/lib/actions/routines";
 import { ROUTINE_PERIODS } from "@/lib/constants/routines";
 import { focusFirstInvalid, useFormErrors } from "@/lib/forms";
 import { routineSchema } from "@/lib/validation/routine";
@@ -50,22 +49,6 @@ export function RoutineForm({ routine }: { routine?: Routine }) {
     });
   }
 
-  function handleDelete() {
-    if (!routine) return;
-    if (!confirm(`Excluir a rotina "${routine.name}"? Os hábitos dela continuam existindo.`)) return;
-
-    startTransition(async () => {
-      try {
-        await deleteRoutine(routine.id);
-        toast.success("Rotina excluída");
-        router.push("/routines");
-        router.refresh();
-      } catch {
-        toast.error("Não foi possível excluir a rotina.");
-      }
-    });
-  }
-
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-6">
       <Field id="routine-name" label="Nome" required error={errors.name}>
@@ -103,23 +86,9 @@ export function RoutineForm({ routine }: { routine?: Routine }) {
         </p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <Button type="submit" size="lg" className="w-full" disabled={pending}>
-          {pending ? "Salvando..." : routine ? "Salvar alterações" : "Criar rotina"}
-        </Button>
-        {routine ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={handleDelete}
-            disabled={pending}
-          >
-            <Trash2 className="size-4" />
-            Excluir rotina
-          </Button>
-        ) : null}
-      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? "Salvando..." : routine ? "Salvar alterações" : "Criar rotina"}
+      </Button>
     </form>
   );
 }

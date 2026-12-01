@@ -30,6 +30,9 @@ const LOOSE_OK = [
   "components/progress/BarChart.tsx",
 ];
 
+/** Raio grande (rounded-3xl) só nos dois vidros de destaque: o hero e a barra de navegação. */
+const ROUNDED_3XL_OK = ["components/ui/surface.tsx", "components/layout/BottomNav.tsx"];
+
 const CARD_RECIPE = /rounded-2xl[^"'`]*\bborder\b[^"'`]*\bbg-card\b|\bbg-card\b[^"'`]*rounded-2xl[^"'`]*\bborder\b/;
 
 function* files(dir) {
@@ -80,8 +83,10 @@ for (const dir of DIRS) {
       if (/\bsize-\[[\d.]+px\]/.test(text)) report(rel, line, "tamanho de ícone solto size-[Npx] (use size-4/5/6)");
       if (/\brounded-\[/.test(text)) report(rel, line, "raio solto rounded-[...] (use rounded-xl/2xl/full)");
 
-      // 3. rounded-3xl
-      if (/\brounded-3xl\b/.test(text)) report(rel, line, "rounded-3xl não faz parte da escala (cards usam rounded-2xl)");
+      // 3. rounded-3xl: só o hero (surface.tsx) e o dock de navegação, que são os dois vidros grandes
+      if (/\brounded-3xl\b/.test(text) && !ROUNDED_3XL_OK.includes(rel)) {
+        report(rel, line, "rounded-3xl só no hero e no dock (cards usam rounded-2xl)");
+      }
 
       // 4. receita de card escrita à mão
       if (rel !== "components/ui/surface.tsx" && CARD_RECIPE.test(text)) {

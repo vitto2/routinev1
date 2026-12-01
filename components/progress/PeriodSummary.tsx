@@ -52,7 +52,7 @@ export function PeriodSummary({
         <>
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-4xl font-bold leading-none tabular-nums">
+              <p className="text-4xl font-bold leading-none">
                 {formatNumber(score.completed)}
                 <span className="text-xl font-semibold text-muted-foreground">
                   {" "}
@@ -63,7 +63,7 @@ export function PeriodSummary({
                 {score.completed === 1 ? "hábito concluído" : "hábitos concluídos"}
               </p>
             </div>
-            <p className="text-3xl font-bold tabular-nums">
+            <p className="text-3xl font-bold">
               {score.percent === null ? "—" : `${pct(score.percent)}%`}
             </p>
           </div>

@@ -11,8 +11,10 @@ import { usePendingEntry } from "@/lib/offline/store";
 import { formatDisplayDate } from "@/lib/dates";
 import { surfaceVariants } from "@/components/ui/surface";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Task } from "@/types/domain";
 
+/** Prioridade: um ponto de cor (com rótulo para leitor de tela). Um selo de 40 px tiraria o título. */
 const PRIORITY: Record<Task["priority"], { dot: string; label: string }> = {
   high: { dot: "bg-destructive", label: "Prioridade alta" },
   medium: { dot: "bg-warning", label: "Prioridade média" },
@@ -32,6 +34,7 @@ export function TaskListItem({
 }) {
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const pendingEntry = usePendingEntry(`t:${task.id}`);
   const [completed, setCompleted] = useOptimistic(
     overlayTaskCompleted(pendingEntry, task.completed),
@@ -64,9 +67,12 @@ export function TaskListItem({
     commit(!completed, true);
   }
 
+  // Excluir pede confirmação num diálogo de vidro; quem apaga de fato é performDelete.
   function handleDelete() {
-    if (!confirm(`Excluir a tarefa "${task.title}"?`)) return;
+    setAskDelete(true);
+  }
 
+  function performDelete() {
     startTransition(async () => {
       try {
         await deleteTask(task.id);
@@ -84,33 +90,39 @@ export function TaskListItem({
       data-ui="task-row"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
       className={cn(
-        surfaceVariants({ padding: "none", tone: completed ? "success" : "card" }),
+        // Atrasada e ainda não feita: vidro com tom de perigo, para o estado saltar aos olhos.
+        surfaceVariants({
+          padding: "none",
+          tone: completed ? "success" : overdue ? "danger" : "card",
+        }),
         "animate-rise flex min-h-16 items-center transition-colors duration-200",
         completed && "border-transparent",
       )}
     >
-      {/* [check 32] [título e horário] [prioridade] [editar 40] [excluir 40] */}
+      {/* [check 40] [título e horário] [prioridade] [editar 40] [excluir 40]: o check e o nome alinham com a linha de hábito */}
       <button
         type="button"
         onClick={handleToggle}
         aria-pressed={completed}
         className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-l-2xl py-3 pl-4 pr-2 text-left outline-none transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 active:bg-accent/60"
       >
-        <span
-          data-ui="check"
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200",
-            completed
-              ? "animate-check border-transparent bg-success text-success-foreground"
-              : "border-input bg-card",
-          )}
-        >
-          {completed ? <Check className="size-4" strokeWidth={3} /> : null}
+        <span className="flex size-10 shrink-0 items-center justify-center">
+          <span
+            data-ui="check"
+            className={cn(
+              "flex size-8 items-center justify-center rounded-full border-2 transition-colors duration-200",
+              completed
+                ? "animate-check border-transparent bg-success text-success-foreground"
+                : "border-input bg-card/80",
+            )}
+          >
+            {completed ? <Check className="size-4" strokeWidth={3} /> : null}
+          </span>
         </span>
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block truncate font-medium leading-snug transition-colors duration-200",
+              "block line-clamp-2 font-medium leading-snug transition-colors duration-200",
               completed && "text-muted-foreground line-through decoration-1",
             )}
           >
@@ -155,6 +167,17 @@ export function TaskListItem({
       {editing ? (
         <TaskDialog open={editing} onOpenChange={setEditing} today={today} task={task} />
       ) : null}
+      <ConfirmDialog
+        open={askDelete}
+        onOpenChange={setAskDelete}
+        title={`Excluir a tarefa "${task.title}"?`}
+        confirmLabel="Excluir"
+        destructive
+        onConfirm={() => {
+          setAskDelete(false);
+          performDelete();
+        }}
+      />
     </div>
   );
 }

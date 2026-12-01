@@ -1,11 +1,14 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   description?: string;
+  /** ícone opcional, acima do rótulo (ex.: sol, lua e monitor no tema) */
+  icon?: LucideIcon;
 }
 
 /**
@@ -63,13 +66,14 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "flex min-h-14 flex-col justify-center rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.98]",
+              "flex min-h-14 flex-col justify-center gap-1 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.98]",
               option.description ? "" : "items-center text-center",
               active
                 ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary"
-                : "border-input bg-card hover:bg-accent",
+                : "border-input bg-muted/70 backdrop-blur-xl hover:bg-accent/70",
             )}
           >
+            {option.icon ? <option.icon className="size-5" aria-hidden /> : null}
             <span className="block text-sm font-semibold">{option.label}</span>
             {option.description ? (
               <span className="block text-xs text-muted-foreground">{option.description}</span>

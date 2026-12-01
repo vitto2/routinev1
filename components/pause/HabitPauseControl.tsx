@@ -29,7 +29,12 @@ export function HabitPauseControl({
   return (
     <div
       data-ui="habit-pause-control"
-      className={cn(surfaceVariants({ padding: "row" }), "flex min-h-16 items-center gap-3")}
+      // Em pausa, tom de aviso (como a faixa da Hoje). Sem pausa, vidro interno: o botão
+      // em vidro aparece sobre ele, e não se confunde com o cartão branco.
+      className={cn(
+        surfaceVariants({ tone: paused ? "warning" : "inset", padding: "row" }),
+        "flex min-h-16 items-center gap-3",
+      )}
     >
       <IconBadge icon={PauseCircle} tone="warning" />
       <div className="min-w-0 flex-1 text-sm">

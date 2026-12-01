@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { signOut } from "@/lib/actions/auth";
 import { clearOfflineData, pendingStore } from "@/lib/offline/store";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 function discardMessage(waiting: number) {
   return waiting === 1
@@ -15,6 +16,8 @@ function discardMessage(waiting: number) {
 
 export function SignOutButton() {
   const [pending, startTransition] = useTransition();
+  const [askOpen, setAskOpen] = useState(false);
+  const [waitingCount, setWaitingCount] = useState(0);
 
   function handleSignOut() {
     // Sair precisa do servidor; offline, apagar a fila e não conseguir sair seria o pior dos mundos.
@@ -24,8 +27,16 @@ export function SignOutButton() {
     }
 
     const waiting = Object.keys(pendingStore.get()).length;
-    if (waiting > 0 && !confirm(discardMessage(waiting))) return;
+    if (waiting > 0) {
+      // Há alterações ainda não enviadas: pede confirmação antes de descartá-las.
+      setWaitingCount(waiting);
+      setAskOpen(true);
+      return;
+    }
+    performSignOut();
+  }
 
+  function performSignOut() {
     startTransition(async () => {
       // Privacidade: nada da conta fica guardado no aparelho depois de sair.
       await clearOfflineData();
@@ -38,16 +49,30 @@ export function SignOutButton() {
   }
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="lg"
-      className="w-full"
-      disabled={pending}
-      onClick={handleSignOut}
-    >
-      <LogOut aria-hidden />
-      {pending ? "Saindo..." : "Sair"}
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="w-full"
+        disabled={pending}
+        onClick={handleSignOut}
+      >
+        <LogOut aria-hidden />
+        {pending ? "Saindo..." : "Sair"}
+      </Button>
+      <ConfirmDialog
+        open={askOpen}
+        onOpenChange={setAskOpen}
+        title="Sair da conta?"
+        description={discardMessage(waitingCount)}
+        confirmLabel="Sair"
+        destructive
+        onConfirm={() => {
+          setAskOpen(false);
+          performSignOut();
+        }}
+      />
+    </>
   );
 }

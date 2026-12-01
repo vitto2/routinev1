@@ -69,8 +69,8 @@ export function ChallengeCard({
 
       {info.status !== "upcoming" ? (
         <p className="text-sm">
-          <span className="font-semibold tabular-nums">{info.completedDays}</span> de{" "}
-          <span className="tabular-nums">{info.scheduledDays}</span>{" "}
+          <span className="font-semibold">{info.completedDays}</span> de{" "}
+          <span>{info.scheduledDays}</span>{" "}
           {info.scheduledDays === 1 ? "dia feito" : "dias feitos"} até agora
           {finished && !info.successful && info.percent !== null
             ? `. A meta de sucesso é ${pct(CHALLENGE_SUCCESS_THRESHOLD)}%: dá para tentar de novo.`

@@ -54,12 +54,12 @@ export function ScoreCard({
         burst > 0 && "animate-ring",
       )}
     >
-      <div className="flex items-end justify-between">
+      <div className="flex items-end justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">
           {complete && celebrate ? "Dia completo. Ótimo trabalho!" : label}
         </p>
         {rounded !== null ? (
-          <p className={cn("text-3xl font-bold tabular-nums", complete && "text-success")}>{rounded}%</p>
+          <p className={cn("shrink-0 text-3xl font-bold leading-none", complete && "text-success")}>{rounded}%</p>
         ) : null}
       </div>
       {rounded !== null ? (

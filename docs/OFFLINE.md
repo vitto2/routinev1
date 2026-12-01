@@ -6,7 +6,7 @@ aparelho e são enviadas sozinhas quando a internet volta.
 ## O que funciona sem internet
 
 - Marcar e desmarcar hábitos (check, quantidade, tempo, "evitar") e tarefas, inclusive **Desfazer**.
-- Abrir **Hoje, Semana, Progresso e Perfil** (aparece a última versão que você visitou).
+- Abrir **Evolução, Hoje, Semana, Progresso e Perfil** (aparece a última versão que você visitou).
 
 ## O que exige internet
 
@@ -64,8 +64,8 @@ criar conta. Se você tentar offline, o app avisa que não foi possível.
 
 ## Como testar à mão
 
-1. Publique (ou rode `npm run build && npm start`) e abra o app no Chrome, logado. Visite Hoje, Semana,
-   Progresso e Perfil uma vez.
+1. Publique (ou rode `npm run build && npm start`) e abra o app no Chrome, logado. Visite Evolução, Hoje,
+   Semana, Progresso e Perfil uma vez.
 2. DevTools → **Network** → marque **Offline** (ou ative o modo avião no celular).
 3. Marque dois hábitos e uma tarefa: aparece a faixa com "3 alterações aguardando envio" e o aviso
    "salvo no aparelho". Recarregue a página: as marcações continuam e as telas abrem.

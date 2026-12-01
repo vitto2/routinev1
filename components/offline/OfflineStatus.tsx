@@ -106,7 +106,7 @@ export function OfflineStatus() {
     <div
       role="status"
       aria-live="polite"
-      className="sticky top-0 z-40 border-b border-warning bg-card pt-[env(safe-area-inset-top)] shadow-sm"
+      className="glass sticky top-0 z-40 border-b border-warning/50 bg-gradient-to-r from-warning/15 to-warning/15 pt-[env(safe-area-inset-top)]"
     >
       <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-2.5 text-sm">
         {online ? (
@@ -128,7 +128,7 @@ export function OfflineStatus() {
           <button
             type="button"
             onClick={() => void sync()}
-            className="min-h-9 shrink-0 rounded-full border border-input px-3 text-xs font-semibold hover:bg-accent"
+            className="min-h-10 shrink-0 rounded-full border border-white/60 bg-card/70 px-3.5 text-xs font-semibold backdrop-blur-xl transition-colors hover:bg-accent/60 dark:border-white/10"
           >
             Enviar agora
           </button>

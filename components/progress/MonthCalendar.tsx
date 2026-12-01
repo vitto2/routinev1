@@ -1,8 +1,12 @@
 import Link from "next/link";
-import { Check, Minus, X } from "lucide-react";
+import { Check, Minus, X, type LucideIcon } from "lucide-react";
+import type { VariantProps } from "class-variance-authority";
 import { WEEKDAY_LABELS, WEEKDAY_NAMES, formatDisplayDate, monthLabel } from "@/lib/dates";
 import type { CalendarCell, DayLevel, MonthGrid } from "@/lib/progress/calendar";
 import { cn } from "@/lib/utils";
+import { surfaceVariants } from "@/components/ui/surface";
+
+type Tone = VariantProps<typeof surfaceVariants>["tone"];
 
 const LEVEL_LABEL: Record<Exclude<DayLevel, "future" | "none">, string> = {
   great: "ótimo dia",
@@ -10,13 +14,17 @@ const LEVEL_LABEL: Record<Exclude<DayLevel, "future" | "none">, string> = {
   low: "baixa conclusão",
 };
 
-const LEVEL_STYLE: Record<DayLevel, string> = {
-  great: "bg-success/12",
-  partial: "bg-warning/12",
-  low: "bg-destructive/12",
-  none: "bg-card",
-  future: "bg-transparent",
+/** Cada faixa é um tom do Surface (vidro com luz de cor). Sem dados: vidro neutro. Futuro: rebaixado. */
+const LEVEL_TONE: Record<DayLevel, Tone> = {
+  great: "success",
+  partial: "warning",
+  low: "danger",
+  none: "card",
+  future: "inset",
 };
+
+/** Base de cada dia: quadrado na largura da coluna, com o número em cima e o percentual embaixo. */
+const DAY_CELL = "flex h-14 w-full flex-col justify-between rounded-xl p-1.5 text-left";
 
 function LevelIcon({ level }: { level: DayLevel }) {
   if (level === "great") return <Check className="size-3.5 text-success" strokeWidth={3} aria-hidden />;
@@ -33,12 +41,17 @@ function cellLabel(cell: CalendarCell) {
   return `${date}: ${Math.round(cell.percent * 100)}% (${cell.completed} de ${cell.scheduled} hábitos), ${level}. Abrir o dia`;
 }
 
-const BASE =
-  "relative flex h-14 w-full flex-col justify-between rounded-xl border p-1.5 text-left transition-colors";
+/** Legenda: cada faixa aparece com a mesma caixa de vidro e o ícone do estado. */
+const LEGEND: { tone: Tone; icon: LucideIcon | null; iconClass: string; text: string }[] = [
+  { tone: "success", icon: Check, iconClass: "text-success", text: "80% ou mais" },
+  { tone: "warning", icon: Minus, iconClass: "text-warning", text: "40% a 79%" },
+  { tone: "danger", icon: X, iconClass: "text-destructive", text: "menos de 40%" },
+  { tone: "card", icon: null, iconClass: "", text: "sem hábitos" },
+];
 
 export function MonthCalendar({ month, grid }: { month: string; grid: MonthGrid }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <table className="w-full table-fixed border-separate border-spacing-1">
         <caption className="sr-only">Desempenho diário em {monthLabel(month)}</caption>
         <thead>
@@ -64,10 +77,15 @@ export function MonthCalendar({ month, grid }: { month: string; grid: MonthGrid 
                 <td key={ci} className="p-0 align-top">
                   {cell === null ? null : cell.level === "future" ? (
                     <div
-                      className={cn(BASE, "border-transparent text-muted-foreground")}
+                      role="img"
                       aria-label={cellLabel(cell)}
+                      className={cn(
+                        surfaceVariants({ tone: "inset", padding: "none" }),
+                        DAY_CELL,
+                        "text-muted-foreground",
+                      )}
                     >
-                      <span className="text-xs font-medium">{cell.day}</span>
+                      <span className="text-sm font-semibold">{cell.day}</span>
                     </div>
                   ) : (
                     <Link
@@ -75,17 +93,16 @@ export function MonthCalendar({ month, grid }: { month: string; grid: MonthGrid 
                       aria-label={cellLabel(cell)}
                       aria-current={cell.isToday ? "date" : undefined}
                       className={cn(
-                        BASE,
-                        LEVEL_STYLE[cell.level],
-                        "hover:brightness-95 active:scale-95",
-                        cell.isToday ? "border-primary ring-2 ring-primary" : "border-border",
+                        surfaceVariants({ tone: LEVEL_TONE[cell.level], padding: "none", interactive: true }),
+                        DAY_CELL,
+                        cell.isToday && "border-primary ring-2 ring-primary",
                       )}
                     >
-                      <span className="flex items-start justify-between">
-                        <span className="text-xs font-bold leading-none">{cell.day}</span>
+                      <span className="flex items-start justify-between gap-1">
+                        <span className="text-sm font-bold leading-none">{cell.day}</span>
                         <LevelIcon level={cell.level} />
                       </span>
-                      <span className="text-xs font-semibold tabular-nums leading-none">
+                      <span className="text-xs leading-none font-semibold whitespace-nowrap">
                         {cell.percent === null ? "—" : `${Math.round(cell.percent * 100)}%`}
                       </span>
                     </Link>
@@ -97,19 +114,26 @@ export function MonthCalendar({ month, grid }: { month: string; grid: MonthGrid 
         </tbody>
       </table>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-        <li className="flex items-center gap-1">
-          <Check className="size-3.5 text-success" strokeWidth={3} aria-hidden /> 80% ou mais
-        </li>
-        <li className="flex items-center gap-1">
-          <Minus className="size-3.5 text-warning" strokeWidth={3} aria-hidden /> 40% a 79%
-        </li>
-        <li className="flex items-center gap-1">
-          <X className="size-3.5 text-destructive" strokeWidth={3} aria-hidden /> menos de 40%
-        </li>
-        <li className="flex items-center gap-1">
-          <span className="font-semibold">—</span> sem hábitos
-        </li>
+      <ul aria-label="Legenda" className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+        {LEGEND.map(({ tone, icon: Icon, iconClass, text }) => (
+          <li key={text} className="flex items-center gap-2">
+            <span
+              className={cn(
+                surfaceVariants({ tone, padding: "none" }),
+                "flex size-8 shrink-0 items-center justify-center rounded-xl",
+              )}
+            >
+              {Icon ? (
+                <Icon className={cn("size-4", iconClass)} strokeWidth={3} aria-hidden />
+              ) : (
+                <span className="font-semibold" aria-hidden>
+                  —
+                </span>
+              )}
+            </span>
+            <span>{text}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );

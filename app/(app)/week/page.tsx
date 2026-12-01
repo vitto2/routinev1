@@ -5,11 +5,13 @@ import { requireUser } from "@/lib/auth";
 import { getOrCreateProfile } from "@/lib/data/profile";
 import { getHabitsWithSchedules } from "@/lib/data/habits";
 import { getLogsForRange } from "@/lib/data/logs";
-import { todayISO, weekRangeOf, addDaysISO, formatDisplayDate } from "@/lib/dates";
+import { todayISO, weekRangeOf, addDaysISO } from "@/lib/dates";
+import { formatDayMonthShort } from "@/lib/dates/long";
 import { isScheduledOn } from "@/lib/scheduling";
 import { weeklyScore } from "@/lib/scoring";
 import { WeekGrid } from "@/components/progress/WeekGrid";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 
@@ -38,22 +40,20 @@ export default async function WeekPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-sm text-muted-foreground">
-          {formatDisplayDate(start)} – {formatDisplayDate(end)}
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight">Sua semana</h1>
-      </header>
+      <PageHeader title="Sua semana" />
 
-      <Surface data-ui="score-card">
-        <div className="flex items-end justify-between">
+      <Surface data-ui="score-card" className="space-y-3">
+        <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
+          {formatDayMonthShort(start)} a {formatDayMonthShort(end)}
+        </p>
+        <div className="flex items-end justify-between gap-3">
           <p className="text-sm font-medium text-muted-foreground">Consistência da semana</p>
-          <p className="text-3xl font-bold tabular-nums">
+          <p className="text-3xl leading-none font-bold">
             {currentScore.percent !== null ? `${Math.round(currentScore.percent * 100)}%` : "—"}
           </p>
         </div>
         {previousScore.percent !== null ? (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Semana anterior: {Math.round(previousScore.percent * 100)}%
           </p>
         ) : null}

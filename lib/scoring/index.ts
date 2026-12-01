@@ -178,6 +178,11 @@ export interface StreakResult {
   current: number;
   best: number;
   unit: "days" | "weeks";
+  /**
+   * Primeiro dia (ou início da primeira semana) da sequência atual; null sem sequência.
+   * Quando a janela de cálculo corta a sequência, é a primeira data da janela.
+   */
+  since: string | null;
 }
 
 /**
@@ -207,18 +212,21 @@ export function computeStreak(
 
     let best = 0;
     let run = 0;
+    let runSince: string | null = null;
     for (const ws of weekStarts) {
       const days = Array.from({ length: 7 }, (_, i) => addDaysISO(ws, i));
       const target = activeScheduleOn(habit.habit_schedules, days[6])?.frequency_target ?? 0;
       const met = target > 0 && completionsIn(habit.id, logs, days) >= target;
       if (met) {
+        if (run === 0) runSince = ws;
         run += 1;
         best = Math.max(best, run);
       } else if (ws !== thisWeek) {
         run = 0;
+        runSince = null;
       }
     }
-    return { current: run, best, unit: "weeks" };
+    return { current: run, best, unit: "weeks", since: run > 0 ? runSince : null };
   }
 
   const scheduledDates: string[] = [];
@@ -230,19 +238,22 @@ export function computeStreak(
 
   let best = 0;
   let run = 0;
+  let runSince: string | null = null;
 
   for (const day of scheduledDates) {
     const done = logsByDate.get(day)?.completed ?? false;
     const isToday = day === todayISODate;
 
     if (done) {
+      if (run === 0) runSince = day;
       run += 1;
       best = Math.max(best, run);
     } else if (!isToday) {
       run = 0;
+      runSince = null;
     }
     // isToday && !done: pendente, mantém `run` como está (não quebra ainda)
   }
 
-  return { current: run, best, unit: "days" };
+  return { current: run, best, unit: "days", since: run > 0 ? runSince : null };
 }

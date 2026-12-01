@@ -11,6 +11,7 @@ import { TimezoneSync } from "@/components/auth/TimezoneSync";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { AtalhoCard } from "@/components/notifications/AtalhoCard";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { ListRow, RowChevron } from "@/components/ui/list-row";
 import { Panel } from "@/components/ui/panel";
@@ -25,16 +26,18 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Perfil</h1>
-        <p className="text-sm text-muted-foreground">{user.email}</p>
-      </header>
+      <PageHeader title="Perfil" />
 
       <div className="space-y-3">
         <Panel
           icon={User}
           title={profile.display_name || "Nome não informado"}
-          description={`Fuso horário: ${profile.timezone}`}
+          description={
+            <>
+              <span className="block">{user.email}</span>
+              <span className="block">{`Fuso horário: ${profile.timezone}`}</span>
+            </>
+          }
         >
           <TimezoneSync current={profile.timezone} />
         </Panel>

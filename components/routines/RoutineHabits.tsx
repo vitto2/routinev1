@@ -65,10 +65,10 @@ export function RoutineHabits({
                   "flex min-h-16 items-center gap-2 py-3 pl-4 pr-2",
                 )}
               >
-                <span className="w-5 text-sm font-semibold tabular-nums text-muted-foreground">
+                <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
                   {index + 1}
                 </span>
-                <span className="min-w-0 flex-1 truncate font-medium">{habit.name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 font-medium leading-snug">{habit.name}</span>
                 <IconButton
                   icon={ArrowUp}
                   variant="outline"
@@ -100,7 +100,12 @@ export function RoutineHabits({
         <SectionTitle id="available-heading">Adicionar hábito</SectionTitle>
 
         {available.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p
+            className={cn(
+              surfaceVariants({ tone: "dashed", padding: "md" }),
+              "text-sm text-muted-foreground",
+            )}
+          >
             Todos os seus hábitos já estão em alguma rotina.
           </p>
         ) : (
@@ -113,10 +118,9 @@ export function RoutineHabits({
                   "flex min-h-16 items-center gap-2 py-3 pl-4 pr-3",
                 )}
               >
-                <span className="min-w-0 flex-1 truncate font-medium">{habit.name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 font-medium leading-snug">{habit.name}</span>
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   disabled={pending}
                   onClick={() =>
