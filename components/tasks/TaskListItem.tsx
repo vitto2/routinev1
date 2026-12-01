@@ -11,6 +11,7 @@ import { usePendingEntry } from "@/lib/offline/store";
 import { formatDisplayDate } from "@/lib/dates";
 import { surfaceVariants } from "@/components/ui/surface";
 import { TaskDialog } from "@/components/tasks/TaskDialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Task } from "@/types/domain";
 
 /** Prioridade: um ponto de cor (com rótulo para leitor de tela). Um selo de 40 px tiraria o título. */
@@ -33,6 +34,7 @@ export function TaskListItem({
 }) {
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const pendingEntry = usePendingEntry(`t:${task.id}`);
   const [completed, setCompleted] = useOptimistic(
     overlayTaskCompleted(pendingEntry, task.completed),
@@ -65,9 +67,12 @@ export function TaskListItem({
     commit(!completed, true);
   }
 
+  // Excluir pede confirmação num diálogo de vidro; quem apaga de fato é performDelete.
   function handleDelete() {
-    if (!confirm(`Excluir a tarefa "${task.title}"?`)) return;
+    setAskDelete(true);
+  }
 
+  function performDelete() {
     startTransition(async () => {
       try {
         await deleteTask(task.id);
@@ -162,6 +167,17 @@ export function TaskListItem({
       {editing ? (
         <TaskDialog open={editing} onOpenChange={setEditing} today={today} task={task} />
       ) : null}
+      <ConfirmDialog
+        open={askDelete}
+        onOpenChange={setAskDelete}
+        title={`Excluir a tarefa "${task.title}"?`}
+        confirmLabel="Excluir"
+        destructive
+        onConfirm={() => {
+          setAskDelete(false);
+          performDelete();
+        }}
+      />
     </div>
   );
 }

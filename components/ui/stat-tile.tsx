@@ -46,7 +46,7 @@ export function StatTile({
         {value}
       </p>
       <p className="mt-1 text-xs leading-tight text-muted-foreground">{label}</p>
-      {sub ? <p className="text-xs font-medium tabular-nums text-foreground">{sub}</p> : null}
+      {sub ? <p className="text-xs font-medium text-foreground">{sub}</p> : null}
     </div>
   );
 }

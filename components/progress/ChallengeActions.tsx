@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CircleStop, RotateCcw } from "lucide-react";
 import { endChallenge, renewChallenge } from "@/lib/actions/challenges";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function ChallengeActions({
   habitId,
@@ -16,11 +17,9 @@ export function ChallengeActions({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [askEnd, setAskEnd] = useState(false);
 
-  function run(action: "renew" | "end") {
-    if (action === "end" && !confirm("Encerrar o desafio? O hábito e seu histórico continuam.")) {
-      return;
-    }
+  function perform(action: "renew" | "end") {
     startTransition(async () => {
       try {
         if (action === "renew") {
@@ -38,17 +37,30 @@ export function ChallengeActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {finished ? (
-        <Button type="button" onClick={() => run("renew")} disabled={pending}>
-          <RotateCcw aria-hidden />
-          Recomeçar desafio
+    <>
+      <div className="flex flex-wrap gap-2">
+        {finished ? (
+          <Button type="button" onClick={() => perform("renew")} disabled={pending}>
+            <RotateCcw aria-hidden />
+            Recomeçar desafio
+          </Button>
+        ) : null}
+        <Button type="button" variant="outline" onClick={() => setAskEnd(true)} disabled={pending}>
+          <CircleStop aria-hidden />
+          Encerrar desafio
         </Button>
-      ) : null}
-      <Button type="button" variant="outline" onClick={() => run("end")} disabled={pending}>
-        <CircleStop aria-hidden />
-        Encerrar desafio
-      </Button>
-    </div>
+      </div>
+      <ConfirmDialog
+        open={askEnd}
+        onOpenChange={setAskEnd}
+        title="Encerrar o desafio?"
+        description="O hábito e seu histórico continuam."
+        confirmLabel="Encerrar"
+        onConfirm={() => {
+          setAskEnd(false);
+          perform("end");
+        }}
+      />
+    </>
   );
 }

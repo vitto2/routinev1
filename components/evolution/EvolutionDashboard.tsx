@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 export function EvolutionDashboard({ view }: { view: HomeView }) {
   if (!view.hasHabits) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <LightField sources={[]} />
         <Header view={view} />
         <EmptyState
@@ -42,7 +42,7 @@ export function EvolutionDashboard({ view }: { view: HomeView }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <LightField sources={view.lightSources} />
       <Header view={view} />
 

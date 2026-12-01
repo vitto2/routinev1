@@ -1,11 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { deleteRoutine } from "@/lib/actions/routines";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /** Excluir a rotina. Fica no fim da tela de edição, como o "Arquivar pilar". */
 export function DeleteRoutineButton({
@@ -17,10 +18,9 @@ export function DeleteRoutineButton({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [askOpen, setAskOpen] = useState(false);
 
-  function handleDelete() {
-    if (!confirm(`Excluir a rotina "${routineName}"? Os hábitos dela continuam existindo.`)) return;
-
+  function perform() {
     startTransition(async () => {
       try {
         await deleteRoutine(routineId);
@@ -34,15 +34,29 @@ export function DeleteRoutineButton({
   }
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="text-destructive hover:text-destructive"
-      onClick={handleDelete}
-      disabled={pending}
-    >
-      <Trash2 className="size-4" />
-      Excluir rotina
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-destructive hover:text-destructive"
+        onClick={() => setAskOpen(true)}
+        disabled={pending}
+      >
+        <Trash2 className="size-4" />
+        Excluir rotina
+      </Button>
+      <ConfirmDialog
+        open={askOpen}
+        onOpenChange={setAskOpen}
+        title={`Excluir a rotina "${routineName}"?`}
+        description="Os hábitos dela continuam existindo."
+        confirmLabel="Excluir"
+        destructive
+        onConfirm={() => {
+          setAskOpen(false);
+          perform();
+        }}
+      />
+    </>
   );
 }

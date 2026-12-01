@@ -1,21 +1,19 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive } from "lucide-react";
 import { archivePillar } from "@/lib/actions/pillars";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function ArchivePillarButton({ pillarId }: { pillarId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [askOpen, setAskOpen] = useState(false);
 
-  function handleArchive() {
-    if (!confirm("Arquivar este pilar? Os hábitos vinculados continuam existindo, mas sem pilar.")) {
-      return;
-    }
-
+  function perform() {
     startTransition(async () => {
       try {
         await archivePillar(pillarId);
@@ -29,15 +27,28 @@ export function ArchivePillarButton({ pillarId }: { pillarId: string }) {
   }
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="text-muted-foreground"
-      onClick={handleArchive}
-      disabled={pending}
-    >
-      <Archive className="size-4" />
-      Arquivar pilar
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-muted-foreground"
+        onClick={() => setAskOpen(true)}
+        disabled={pending}
+      >
+        <Archive className="size-4" />
+        Arquivar pilar
+      </Button>
+      <ConfirmDialog
+        open={askOpen}
+        onOpenChange={setAskOpen}
+        title="Arquivar este pilar?"
+        description="Os hábitos vinculados continuam existindo, mas sem pilar."
+        confirmLabel="Arquivar"
+        onConfirm={() => {
+          setAskOpen(false);
+          perform();
+        }}
+      />
+    </>
   );
 }

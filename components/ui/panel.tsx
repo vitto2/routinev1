@@ -86,5 +86,5 @@ export function Panel({
 
 /** Número grande à direita do cabeçalho (porcentagem, contagem). */
 export function HeadingValue({ children }: { children: ReactNode }) {
-  return <p className="shrink-0 text-xl font-bold tabular-nums">{children}</p>;
+  return <p className="shrink-0 text-xl font-bold">{children}</p>;
 }
