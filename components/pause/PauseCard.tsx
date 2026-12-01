@@ -44,11 +44,15 @@ export function PauseCard({
   return (
     <Panel
       icon={PauseCircle}
-      tone="warning"
+      // Neutro sem pausa ativa (é um recurso, não um aviso); em tom de aviso quando já há pausa, como a faixa da Hoje.
+      tone={paused.length > 0 ? "warning" : "primary"}
       title="Pausa e férias"
       description={description}
-      // Mesmo tom de aviso da faixa de pausa na Hoje: vidro com um leve tom de estado.
-      className="border-warning/30 bg-gradient-to-br from-warning/12 to-warning/12 dark:border-warning/30"
+      className={
+        paused.length > 0
+          ? "border-warning/30 bg-gradient-to-br from-warning/12 to-warning/12 dark:border-warning/30"
+          : undefined
+      }
     >
       {paused.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5" aria-label="Hábitos em pausa">

@@ -91,6 +91,8 @@ export function FocusRow(props: FocusRowProps) {
   // Espaço não-separável entre número e unidade: "63 dias" nunca quebra em duas linhas.
   const keepTogether = (text: string) => text.replace(/(\d) /g, "$1 ");
   const subline = [
+    // Hábito fora da programação de hoje não tem check: o texto diz por quê.
+    !todayScheduled ? "não programado hoje" : null,
     measured ? `${value}${targetValue ? `/${targetValue}` : ""} ${targetUnit ?? ""}`.trim() : null,
     quota ? `${weeklyDone} de ${weeklyTarget} nesta semana` : sinceLabel,
     best > 0 ? `recorde ${formatStreak(best, unit)}` : null,

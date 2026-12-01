@@ -36,7 +36,7 @@ export function IconPicker({
               "flex size-11 items-center justify-center rounded-xl border-2 backdrop-blur-xl transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               active
                 ? "border-current ring-2 ring-current ring-offset-2 ring-offset-transparent"
-                : "border-white/60 bg-card/75 text-foreground hover:bg-accent/70 dark:border-white/15",
+                : "border-white/60 bg-muted/70 text-foreground hover:bg-accent/70 dark:border-white/15",
             )}
           >
             <Icon className="size-5" aria-hidden />

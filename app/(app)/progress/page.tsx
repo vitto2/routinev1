@@ -9,6 +9,7 @@ import { getLogsForRange } from "@/lib/data/logs";
 import { getTasksInRange } from "@/lib/data/tasks";
 import { streaksFromLogs } from "@/lib/data/streaks";
 import {
+  WEEKDAY_AT,
   WEEKDAY_LABELS,
   WEEKDAY_PLURAL,
   addDaysISO,
@@ -216,7 +217,7 @@ export default async function ProgressPage({
           period="semana"
           footnote={
             best && worst
-              ? `Você é mais constante às ${WEEKDAY_PLURAL[best.weekday]} (${pct(best.percent ?? 0)}%) e tem mais dificuldade aos ${WEEKDAY_PLURAL[worst.weekday]} (${pct(worst.percent ?? 0)}%).`
+              ? `Você é mais constante ${WEEKDAY_AT[best.weekday]} (${pct(best.percent ?? 0)}%) e tem mais dificuldade ${WEEKDAY_AT[worst.weekday]} (${pct(worst.percent ?? 0)}%).`
               : "Com mais alguns dias de registro, mostramos em quais dias você é mais constante."
           }
         />

@@ -28,7 +28,7 @@ export function Chip({
         "inline-flex h-10 items-center rounded-full border px-3.5 text-sm font-medium transition-[background-color,border-color,transform] duration-150 active:scale-95",
         active
           ? "border-primary bg-primary/10 text-primary"
-          : "border-input bg-card/75 text-foreground backdrop-blur-xl hover:bg-accent/70",
+          : "border-input bg-muted/70 text-foreground backdrop-blur-xl hover:bg-accent/70",
         className,
       )}
     >

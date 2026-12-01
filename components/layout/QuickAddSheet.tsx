@@ -86,7 +86,7 @@ function QuickAddOption({
       type="button"
       onClick={onClick}
       className={cn(
-        surfaceVariants({ padding: "md", interactive: true }),
+        surfaceVariants({ tone: "inset", padding: "md", interactive: true }),
         "flex min-h-24 flex-col items-center justify-center gap-2 text-sm font-semibold transition-[transform,background-color] duration-150 active:scale-95",
       )}
     >

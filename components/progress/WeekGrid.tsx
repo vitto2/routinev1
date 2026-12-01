@@ -147,7 +147,7 @@ export function WeekGrid({
                           <StatusMark status={status} />
                         </Link>
                       ) : (
-                        <span className="flex h-12 items-center justify-center">
+                        <span className={cn("flex h-12 items-center justify-center", isFuture && "opacity-40")}>
                           <StatusMark status={status} />
                         </span>
                       )}

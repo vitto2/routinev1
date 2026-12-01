@@ -70,7 +70,7 @@ export function Segmented<T extends string>({
               option.description ? "" : "items-center text-center",
               active
                 ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary"
-                : "border-input bg-card/75 backdrop-blur-xl hover:bg-accent/70",
+                : "border-input bg-muted/70 backdrop-blur-xl hover:bg-accent/70",
             )}
           >
             {option.icon ? <option.icon className="size-5" aria-hidden /> : null}

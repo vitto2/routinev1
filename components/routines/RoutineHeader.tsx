@@ -35,7 +35,8 @@ export function RoutineHeader({
 
   return (
     <div data-ui="routine-header" className="flex min-h-8 items-center gap-3">
-      <IconBadge icon={Icon} size="sm" tone={isNow ? "primary" : "muted"} />
+      {/* Os blocos que não são o atual têm a mesma caixa de ícone, em tom de vidro (o cinza sólido sumia sobre o fundo). */}
+      <IconBadge icon={Icon} size="sm" tone={isNow ? "primary" : "muted"} className={isNow ? undefined : "bg-background/60"} />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
         <h3 className="text-base leading-snug font-semibold">{name}</h3>
         {showPeriod ? <span className="text-xs text-muted-foreground">{periodLabel}</span> : null}

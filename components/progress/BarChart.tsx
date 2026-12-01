@@ -1,5 +1,6 @@
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import type { SeriesPoint, Trend } from "@/lib/progress/series";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { surfaceVariants } from "@/components/ui/surface";
 
@@ -7,8 +8,9 @@ const pct = (value: number) => Math.round(value * 100);
 
 function TrendNote({ trend, period }: { trend: Trend; period: "semana" | "mês" }) {
   const per = period === "semana" ? "por semana" : "por mês";
-  const abs = Math.abs(trend.pointsPerPeriod);
-  const pointsWord = abs === 1 ? "ponto" : "pontos";
+  const raw = Math.abs(trend.pointsPerPeriod);
+  const abs = formatNumber(raw);
+  const pointsWord = raw === 1 ? "ponto" : "pontos";
 
   if (trend.direction === "unknown") {
     return (
@@ -170,7 +172,7 @@ export function BarChart({
 
           {points.some((p) => p.partial) ? (
             <p className="text-xs text-muted-foreground">
-              Barra clara: {period} em andamento, fora da tendência.
+              Barra esmaecida: {period} em andamento, fora da tendência.
             </p>
           ) : null}
           {footnote ? <p className="text-sm text-foreground">{footnote}</p> : null}

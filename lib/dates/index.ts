@@ -99,6 +99,17 @@ export const WEEKDAY_PLURAL = [
   "sábados",
 ] as const;
 
+/** Dia da semana com a preposição certa para frases: "às terças", "aos sábados" (índice 0 = domingo). */
+export const WEEKDAY_AT = [
+  "aos domingos",
+  "às segundas",
+  "às terças",
+  "às quartas",
+  "às quintas",
+  "às sextas",
+  "aos sábados",
+] as const;
+
 export const WEEKDAY_LABELS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"] as const;
 
 // ---------------------------------------------------------------------------

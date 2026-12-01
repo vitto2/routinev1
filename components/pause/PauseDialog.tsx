@@ -145,7 +145,7 @@ function PauseForm({
                       "flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left text-sm transition-[background-color,border-color]",
                       checked
                         ? "border-primary bg-primary/10"
-                        : "border-input bg-card/75 backdrop-blur-xl hover:bg-accent/70",
+                        : "border-input bg-muted/70 backdrop-blur-xl hover:bg-accent/70",
                     )}
                   >
                     <span

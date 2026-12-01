@@ -122,7 +122,7 @@ export function TaskListItem({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block truncate font-medium leading-snug transition-colors duration-200",
+              "block line-clamp-2 font-medium leading-snug transition-colors duration-200",
               completed && "text-muted-foreground line-through decoration-1",
             )}
           >

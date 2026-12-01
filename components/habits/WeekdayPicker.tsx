@@ -52,7 +52,7 @@ export function WeekdayPicker({
                 "flex size-10 items-center justify-center rounded-full border text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-90",
                 active
                   ? "border-primary bg-primary/10 text-primary ring-1 ring-primary"
-                  : "border-input bg-card/75 text-foreground backdrop-blur-xl hover:bg-accent/70",
+                  : "border-input bg-muted/70 text-foreground backdrop-blur-xl hover:bg-accent/70",
                 invalid && !active && "border-destructive",
               )}
             >
