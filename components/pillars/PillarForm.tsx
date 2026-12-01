@@ -6,13 +6,12 @@ import { toast } from "sonner";
 import { createPillar, updatePillar } from "@/lib/actions/pillars";
 import { focusFirstInvalid, useFormErrors } from "@/lib/forms";
 import { pillarSchema } from "@/lib/validation/pillar";
-import { ICONS_BY_NAME, DEFAULT_ACCENT, accentStyles } from "@/lib/constants/appearance";
-import { cn } from "@/lib/utils";
+import { ICONS_BY_NAME, DEFAULT_ACCENT } from "@/lib/constants/appearance";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-field";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { Input } from "@/components/ui/input";
-import { surfaceVariants } from "@/components/ui/surface";
+import { ListRow } from "@/components/ui/list-row";
 import { Textarea } from "@/components/ui/textarea";
 import { IconPicker, ColorPicker } from "@/components/pillars/IconColorPicker";
 import type { Pillar } from "@/types/domain";
@@ -28,7 +27,6 @@ export function PillarForm({ pillar }: { pillar?: Pillar }) {
   const { errors, validate, validateField, clear } = useFormErrors(pillarSchema);
 
   const values = { name, description: description || null, icon, color };
-  const accent = accentStyles(color);
   const PreviewIcon = (icon && ICONS_BY_NAME[icon]) || ICONS_BY_NAME.Heart;
 
   function handleSubmit(event: React.FormEvent) {
@@ -58,21 +56,13 @@ export function PillarForm({ pillar }: { pillar?: Pillar }) {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-6">
-      <div
-        data-ui="pillar-preview"
-        className={cn(surfaceVariants(), "flex items-center gap-3 transition-colors duration-300")}
-        style={accent.soft}
-        aria-hidden
-      >
-        <IconBadge icon={PreviewIcon} size="lg" accent={color} />
-        <div className="min-w-0">
-          <p className="truncate font-semibold" style={accent.text}>
-            {name.trim() || "Nome do pilar"}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {description.trim() || "Prévia de como o pilar aparece"}
-          </p>
-        </div>
+      {/* Prévia: a mesma linha que aparece na lista de pilares. */}
+      <div data-ui="pillar-preview" aria-hidden>
+        <ListRow
+          leading={<IconBadge icon={PreviewIcon} accent={color} />}
+          title={name.trim() || "Nome do pilar"}
+          subtitle={description.trim() || "Prévia de como o pilar aparece"}
+        />
       </div>
 
       <Field id="pillar-name" label="Nome" required error={errors.name}>

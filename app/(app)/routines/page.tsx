@@ -61,7 +61,7 @@ export default async function RoutinesPage() {
         title="Rotinas"
         backHref="/profile"
         action={
-          <Link href="/routines/new" className={buttonVariants({ size: "sm", variant: "outline" })}>
+          <Link href="/routines/new" className={buttonVariants({ variant: "outline" })}>
             <Plus aria-hidden />
             Nova
           </Link>

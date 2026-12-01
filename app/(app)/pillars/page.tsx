@@ -19,7 +19,7 @@ export default async function PillarsPage() {
         title="Pilares"
         backHref="/profile"
         action={
-          <Link href="/pillars/new" className={buttonVariants({ size: "sm", variant: "outline" })}>
+          <Link href="/pillars/new" className={buttonVariants({ variant: "outline" })}>
             <Plus aria-hidden />
             Novo
           </Link>

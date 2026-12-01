@@ -32,7 +32,6 @@ export function ArchivePillarButton({ pillarId }: { pillarId: string }) {
     <Button
       type="button"
       variant="ghost"
-      size="sm"
       className="text-muted-foreground"
       onClick={handleArchive}
       disabled={pending}
