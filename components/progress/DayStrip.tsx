@@ -12,15 +12,14 @@ const STATE_LABEL: Record<StripState, string> = {
 };
 
 /**
- * Uma célula por dia. O estado é dado pela FORMA (cheio, vazado, tracejado,
- * ponto) e não só pela cor; a legenda fica na seção e o resumo vai em aria-label.
+ * Um ponto por dia, com as mesmas formas de StripDots (components/evolution/StripDots.tsx):
+ * feito = círculo cheio · parcial = anel com leve preenchimento · não feito = anel ·
+ * em aberto = anel tracejado · sem programação = traço. A cor só reforça a forma.
  */
-function Cell({ cell }: { cell: StripCell }) {
-  const title = `${formatDisplayDate(cell.date)}: ${STATE_LABEL[cell.state]}`;
-
-  if (cell.state === "off") {
+function Dot({ state }: { state: StripState }) {
+  if (state === "off") {
     return (
-      <span title={title} className="flex h-6 min-w-0 flex-1 items-center justify-center">
+      <span className="flex size-3 items-center justify-center">
         <span className="size-1 rounded-full bg-muted-foreground/60" />
       </span>
     );
@@ -28,18 +27,22 @@ function Cell({ cell }: { cell: StripCell }) {
 
   return (
     <span
-      title={title}
       className={cn(
-        "h-6 min-w-0 flex-1 rounded-[3px]",
-        cell.state === "done" && "bg-primary",
-        cell.state === "partial" &&
-          "border-2 border-primary bg-[linear-gradient(to_top,var(--primary)_50%,transparent_50%)]",
-        cell.state === "missed" && "border-2 border-destructive bg-destructive/10",
-        cell.state === "open" && "border border-dashed border-muted-foreground/70",
-        cell.state === "pending" && "border-2 border-dashed border-primary",
+        "size-3 rounded-full border-2",
+        state === "done" && "border-primary bg-primary",
+        state === "partial" && "border-primary bg-primary/30",
+        state === "missed" && "border-destructive/70",
+        state === "open" && "border-dashed border-muted-foreground/70",
+        state === "pending" && "border-dashed border-primary",
       )}
     />
   );
+}
+
+/** Pontos por linha: 7 dias numa linha; 30 em duas; 60 em três. O ponto não encolhe. */
+function columnsFor(days: number) {
+  if (days <= 7) return Math.max(days, 1);
+  return days <= 30 ? 15 : 20;
 }
 
 export function DayStrip({ cells, label }: { cells: StripCell[]; label: string }) {
@@ -48,47 +51,50 @@ export function DayStrip({ cells, label }: { cells: StripCell[]; label: string }
   const summary = `${label}: ${count("done")} feitos, ${count("missed")} não feitos${partial > 0 ? `, ${partial} parciais` : ""}, ${count("off")} sem programação`;
 
   return (
-    <div role="img" aria-label={summary} className="flex items-center gap-px">
+    <div
+      role="img"
+      aria-label={summary}
+      className="grid justify-items-center gap-y-1.5"
+      style={{ gridTemplateColumns: `repeat(${columnsFor(cells.length)}, minmax(0, 1fr))` }}
+    >
       {cells.map((cell) => (
-        <Cell key={cell.date} cell={cell} />
+        <span
+          key={cell.date}
+          title={`${formatDisplayDate(cell.date)}: ${STATE_LABEL[cell.state]}`}
+          className="flex h-3 items-center justify-center"
+        >
+          <Dot state={cell.state} />
+        </span>
       ))}
     </div>
   );
 }
 
-/** Legenda única, mostrada uma vez acima da lista de hábitos. */
+/** Legenda única, mostrada uma vez acima da lista de hábitos (as mesmas formas da faixa). */
 export function DayStripLegend() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       <li className="flex items-center gap-1.5">
-        <span className="h-3 w-3 rounded-[3px] bg-primary" aria-hidden /> feito
+        <span className="size-3 rounded-full border-2 border-primary bg-primary" aria-hidden />
+        <span>feito</span>
       </li>
       <li className="flex items-center gap-1.5">
-        <span
-          className="h-3 w-3 rounded-[3px] border-2 border-primary bg-[linear-gradient(to_top,var(--primary)_50%,transparent_50%)]"
-          aria-hidden
-        />{" "}
-        parcial
+        <span className="size-3 rounded-full border-2 border-primary bg-primary/30" aria-hidden />
+        <span>parcial</span>
       </li>
       <li className="flex items-center gap-1.5">
-        <span
-          className="h-3 w-3 rounded-[3px] border-2 border-destructive bg-destructive/10"
-          aria-hidden
-        />{" "}
-        não feito
+        <span className="size-3 rounded-full border-2 border-destructive/70" aria-hidden />
+        <span>não feito</span>
       </li>
       <li className="flex items-center gap-1.5">
-        <span
-          className="h-3 w-3 rounded-[3px] border border-dashed border-muted-foreground/70"
-          aria-hidden
-        />{" "}
-        em aberto
+        <span className="size-3 rounded-full border-2 border-dashed border-muted-foreground/70" aria-hidden />
+        <span>em aberto</span>
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="flex h-3 w-3 items-center justify-center" aria-hidden>
+        <span className="flex size-3 items-center justify-center" aria-hidden>
           <span className="size-1 rounded-full bg-muted-foreground/60" />
-        </span>{" "}
-        sem programação
+        </span>
+        <span>sem programação</span>
       </li>
     </ul>
   );

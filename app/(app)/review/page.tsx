@@ -4,9 +4,12 @@ import {
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Info,
   Lightbulb,
+  Medal,
   Sparkles,
+  Target,
   Trophy,
   TrendingDown,
   type LucideIcon,
@@ -27,6 +30,7 @@ import {
   weekdayOf,
 } from "@/lib/dates";
 import { buildWeeklyReview, describeWeek, type SuggestionKind } from "@/lib/progress/review";
+import { EmptyState } from "@/components/layout/EmptyState";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ScoreCard } from "@/components/progress/ScoreCard";
 import type { IconBadgeTone } from "@/components/ui/icon-badge";
@@ -87,7 +91,10 @@ export default async function ReviewPage({
   const nextWeek = addDaysISO(weekStart, 7);
   const hasPrevious = compareISO(previousWeek, oldestWeek) >= 0;
 
-  const dayName = (date: string) => capitalize(WEEKDAY_NAMES[weekdayOf(date)]);
+  // Nome curto ("Segunda"), que cabe na célula do destaque sem cortar.
+  const dayName = (date: string) => capitalize(WEEKDAY_NAMES[weekdayOf(date)].replace("-feira", ""));
+  const habitSub = (h: { percent: number; completed: number; scheduled: number }) =>
+    `${pct(h.percent)} · ${h.completed} de ${h.scheduled}`;
 
   return (
     <div className="space-y-6">
@@ -112,107 +119,147 @@ export default async function ReviewPage({
         )}
       </div>
 
-      <div className="space-y-2">
-        <ScoreCard
-          percent={review.score.percent}
-          label={
-            review.score.percent === null
-              ? "Nenhum hábito de dia fixo nesta semana"
-              : `${review.score.completed} de ${review.score.scheduled} hábitos concluídos`
-          }
+      {habits.length === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title="Você ainda não tem hábitos."
+          description="Crie hábitos para ver aqui a revisão de cada semana."
+          actionLabel="Criar hábito"
+          actionHref="/habits/new"
         />
-        {review.deltaPoints !== null ? (
-          <p className="text-center text-sm text-muted-foreground">
-            {review.deltaPoints === 0
-              ? "Igual à semana anterior"
-              : `${pointsLabel(review.deltaPoints)} em relação à semana anterior (${review.previous.percent !== null ? pct(review.previous.percent) : "—"})`}
-          </p>
-        ) : null}
-      </div>
+      ) : (
+        <>
+          <div className="space-y-2">
+            <ScoreCard
+              percent={review.score.percent}
+              label={
+                review.score.percent === null
+                  ? "Nenhum hábito de dia fixo nesta semana"
+                  : `${review.score.completed} de ${review.score.scheduled} hábitos concluídos`
+              }
+            />
+            {review.deltaPoints !== null ? (
+              <p className="text-center text-sm text-muted-foreground">
+                {review.deltaPoints === 0
+                  ? "Igual à semana anterior"
+                  : `${pointsLabel(review.deltaPoints)} em relação à semana anterior (${review.previous.percent !== null ? pct(review.previous.percent) : "—"})`}
+              </p>
+            ) : null}
+          </div>
 
-      {review.suggestions.length > 0 ? (
-        <section className="space-y-2" aria-label="Sugestões">
-          {review.suggestions.map((s, i) => {
-            const style = SUGGESTION_STYLE[s.kind];
-            return (
-              <Notice
-                key={i}
-                icon={style.icon}
-                tone={style.tone}
-                badge={style.badge}
-                style={{ animationDelay: `${i * 60}ms` }}
-                className="animate-rise"
-              >
-                <p>{s.text}</p>
-              </Notice>
-            );
-          })}
-        </section>
-      ) : null}
-
-      {review.bestDay || review.perfectDays > 0 ? (
-        <section className="grid grid-cols-3 gap-2">
-          <StatTile
-            icon={Trophy}
-            iconClassName="text-warning"
-            size="sm"
-            label="Melhor dia"
-            value={review.bestDay ? dayName(review.bestDay.date) : "—"}
-            sub={review.bestDay ? pct(review.bestDay.percent) : undefined}
-          />
-          <StatTile
-            icon={TrendingDown}
-            iconClassName="text-muted-foreground"
-            size="sm"
-            label="Dia mais difícil"
-            value={review.worstDay ? dayName(review.worstDay.date) : "—"}
-            sub={review.worstDay ? pct(review.worstDay.percent) : undefined}
-          />
-          <StatTile
-            icon={CalendarCheck}
-            iconClassName="text-success"
-            size="sm"
-            label="Dias com 100%"
-            value={String(review.perfectDays)}
-          />
-        </section>
-      ) : null}
-
-      {review.habits.length > 0 ? (
-        <section className="space-y-3">
-          <SectionTitle>Por hábito</SectionTitle>
-          <ul className="space-y-2">
-            {review.habits.map((h) => (
-              <li key={h.habitId} className={surfaceVariants()}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate font-semibold">{h.name}</span>
-                  <span className="font-bold tabular-nums">{pct(h.percent)}</span>
-                </div>
-                <div
-                  className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted"
-                  role="progressbar"
-                  aria-label={`${h.name}: ${h.completed} de ${h.scheduled}`}
-                  aria-valuenow={Math.round(h.percent * 100)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${Math.round(h.percent * 100)}%` }}
+          {review.bestDay || review.perfectDays > 0 || review.habits.length > 0 ? (
+            <section className="space-y-3" aria-labelledby="highlights-heading">
+              <SectionTitle id="highlights-heading">Destaques</SectionTitle>
+              {review.bestDay || review.perfectDays > 0 ? (
+                <div className="grid grid-cols-3 gap-2">
+                  <StatTile
+                    icon={Trophy}
+                    iconClassName="text-warning"
+                    size="sm"
+                    label="Melhor dia"
+                    value={review.bestDay ? dayName(review.bestDay.date) : "—"}
+                    sub={review.bestDay ? pct(review.bestDay.percent) : undefined}
+                  />
+                  <StatTile
+                    icon={TrendingDown}
+                    iconClassName="text-muted-foreground"
+                    size="sm"
+                    label="Dia mais difícil"
+                    value={review.worstDay ? dayName(review.worstDay.date) : "—"}
+                    sub={review.worstDay ? pct(review.worstDay.percent) : undefined}
+                  />
+                  <StatTile
+                    icon={CalendarCheck}
+                    iconClassName="text-success"
+                    size="sm"
+                    label="Dias com 100%"
+                    value={String(review.perfectDays)}
                   />
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {h.completed} de {h.scheduled}
-                  {review.strongest?.habitId === h.habitId && review.habits.length > 1
-                    ? " · mais constante"
-                    : ""}
-                  {review.weakest?.habitId === h.habitId ? " · mais difícil" : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+              ) : null}
+              {review.habits.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <StatTile
+                    icon={Medal}
+                    iconClassName="text-success"
+                    size="sm"
+                    label="Hábito mais constante"
+                    value={review.strongest?.name ?? "—"}
+                    sub={review.strongest ? habitSub(review.strongest) : "Sem comparação nesta semana"}
+                  />
+                  <StatTile
+                    icon={Target}
+                    iconClassName="text-warning"
+                    size="sm"
+                    label="Hábito mais difícil"
+                    value={review.weakest?.name ?? "—"}
+                    sub={review.weakest ? habitSub(review.weakest) : "Sem comparação nesta semana"}
+                  />
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {review.suggestions.length > 0 ? (
+            <section className="space-y-3" aria-labelledby="suggestions-heading">
+              <SectionTitle id="suggestions-heading">Sugestões</SectionTitle>
+              <div className="space-y-2">
+                {review.suggestions.map((s, i) => {
+                  const style = SUGGESTION_STYLE[s.kind];
+                  return (
+                    <Notice
+                      key={i}
+                      icon={style.icon}
+                      tone={style.tone}
+                      badge={style.badge}
+                      style={{ animationDelay: `${i * 60}ms` }}
+                      className="animate-rise"
+                    >
+                      <p>{s.text}</p>
+                    </Notice>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {review.habits.length > 0 ? (
+            <section className="space-y-3">
+              <SectionTitle>Por hábito</SectionTitle>
+              <ul className="space-y-2">
+                {review.habits.map((h) => (
+                  <li key={h.habitId} className={surfaceVariants()}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate font-semibold">{h.name}</span>
+                      <span className="font-bold tabular-nums">{pct(h.percent)}</span>
+                    </div>
+                    <div
+                      className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted"
+                      role="progressbar"
+                      aria-label={`${h.name}: ${h.completed} de ${h.scheduled}`}
+                      aria-valuenow={Math.round(h.percent * 100)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.round(h.percent * 100)}%` }}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      {h.completed} de {h.scheduled}
+                      {review.strongest?.habitId === h.habitId && review.habits.length > 1
+                        ? " · mais constante"
+                        : ""}
+                      {review.weakest?.habitId === h.habitId ? " · mais difícil" : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      )}
 
       <p className="text-center text-xs text-muted-foreground">
         Esqueceu de marcar algo? Abra o dia pela{" "}

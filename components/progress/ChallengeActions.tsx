@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { CircleStop, RotateCcw } from "lucide-react";
 import { endChallenge, renewChallenge } from "@/lib/actions/challenges";
 import { Button } from "@/components/ui/button";
 
@@ -39,17 +40,13 @@ export function ChallengeActions({
   return (
     <div className="flex flex-wrap gap-2">
       {finished ? (
-        <Button type="button" size="sm" onClick={() => run("renew")} disabled={pending}>
+        <Button type="button" onClick={() => run("renew")} disabled={pending}>
+          <RotateCcw aria-hidden />
           Recomeçar desafio
         </Button>
       ) : null}
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => run("end")}
-        disabled={pending}
-      >
+      <Button type="button" variant="outline" onClick={() => run("end")} disabled={pending}>
+        <CircleStop aria-hidden />
         Encerrar desafio
       </Button>
     </div>

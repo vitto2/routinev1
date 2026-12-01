@@ -37,9 +37,10 @@ import { PeriodSummary } from "@/components/progress/PeriodSummary";
 import { PeriodSwitch, parsePeriod } from "@/components/progress/PeriodSwitch";
 import { TaskSummaryCard } from "@/components/progress/TaskSummaryCard";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { ListRow, RowChevron } from "@/components/ui/list-row";
-import { Panel } from "@/components/ui/panel";
+import { Notice } from "@/components/ui/notice";
 import { SectionTitle } from "@/components/ui/section-title";
 import type { HabitLog } from "@/types/domain";
 
@@ -135,22 +136,17 @@ export default async function ProgressPage({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Progresso</h1>
-          <p className="text-sm text-muted-foreground">Quanto você já fez e como está evoluindo</p>
-        </div>
+      <PageHeader title="Progresso" backHref="/" />
+      <div className="-mt-3 space-y-3">
+        <p className="pl-12 text-sm text-muted-foreground">Quanto você já fez e como está evoluindo</p>
         <PeriodSwitch active={period} />
-      </header>
+      </div>
 
       {highlight ? (
-        <Panel
-          icon={Flame}
-          tone="solid"
-          title={highlight.title}
-          description={highlight.text}
-          className="animate-rise border-primary/30 bg-primary/10"
-        />
+        <Notice icon={Flame} tone="warning" badge="warning" className="animate-rise">
+          <p className="font-semibold">{highlight.title}</p>
+          <p className="text-sm text-muted-foreground">{highlight.text}</p>
+        </Notice>
       ) : null}
 
       <PeriodSummary
