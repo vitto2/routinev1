@@ -38,7 +38,7 @@ export default async function HabitsPage() {
         title="Hábitos"
         backHref="/profile"
         action={
-          <Link href="/habits/new" className={buttonVariants({ size: "sm", variant: "outline" })}>
+          <Link href="/habits/new" className={buttonVariants({ variant: "outline" })}>
             <Plus aria-hidden />
             Novo
           </Link>
@@ -57,9 +57,10 @@ export default async function HabitsPage() {
           {active.map((habit, i) => {
             const pillar = habit.pillar_id ? pillarById.get(habit.pillar_id) : undefined;
             const Icon = ICONS_BY_NAME[habit.icon ?? pillar?.icon ?? ""];
+            // Espaço não-separável entre o número e a unidade: "2000 ml" nunca quebra.
             const goal =
               habit.target_value && habit.target_unit
-                ? ` · meta ${habit.target_value} ${habit.target_unit}`
+                ? ` · meta ${habit.target_value} ${habit.target_unit}`
                 : "";
             return (
               <ListRow
@@ -85,19 +86,24 @@ export default async function HabitsPage() {
       )}
 
       {archived.length > 0 ? (
-        <section className="mt-8 space-y-2">
+        <section className="mt-6 space-y-3">
           <SectionTitle>Arquivados</SectionTitle>
           <div className="space-y-2">
-            {archived.map((habit) => (
-              <ListRow
-                key={habit.id}
-                href={`/habits/${habit.id}`}
-                tone="dashed"
-                className="min-h-14 text-muted-foreground"
-                title={habit.name}
-                trailing={<RowChevron />}
-              />
-            ))}
+            {archived.map((habit) => {
+              const pillar = habit.pillar_id ? pillarById.get(habit.pillar_id) : undefined;
+              const Icon = ICONS_BY_NAME[habit.icon ?? pillar?.icon ?? ""];
+              return (
+                <ListRow
+                  key={habit.id}
+                  href={`/habits/${habit.id}`}
+                  tone="dashed"
+                  className="text-muted-foreground"
+                  leading={<IconBadge icon={Icon} tone="muted" />}
+                  title={habit.name}
+                  trailing={<RowChevron />}
+                />
+              );
+            })}
           </div>
         </section>
       ) : null}

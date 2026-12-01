@@ -42,9 +42,8 @@ export function ArchiveHabitButton({
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="sm"
-      className="text-muted-foreground"
+      variant="outline"
+      className="w-full"
       onClick={handleClick}
       disabled={pending}
     >

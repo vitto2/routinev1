@@ -1,5 +1,6 @@
 "use client";
 
+import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import { WEEKDAY_LABELS, WEEKDAY_NAMES } from "@/lib/dates";
 
@@ -36,7 +37,7 @@ export function WeekdayPicker({
         role="group"
         aria-label="Dias da semana"
         aria-describedby={describedBy}
-        className="grid grid-cols-7 justify-items-center gap-1.5"
+        className="grid grid-cols-7 justify-items-center gap-2"
       >
         {ORDER.map((day) => {
           const active = value.includes(day);
@@ -50,8 +51,8 @@ export function WeekdayPicker({
               className={cn(
                 "flex size-10 items-center justify-center rounded-full border text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-90",
                 active
-                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                  : "border-input bg-card text-foreground hover:bg-accent",
+                  ? "border-primary bg-primary/10 text-primary ring-1 ring-primary"
+                  : "border-input bg-card/75 text-foreground backdrop-blur-xl hover:bg-accent/70",
                 invalid && !active && "border-destructive",
               )}
             >
@@ -62,20 +63,13 @@ export function WeekdayPicker({
       </div>
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => (
-          <button
+          <Chip
             key={preset.label}
-            type="button"
-            aria-pressed={same(value, preset.days)}
+            active={same(value, preset.days)}
             onClick={() => onChange(preset.days)}
-            className={cn(
-              "min-h-9 rounded-full border px-3 text-xs font-medium transition-colors",
-              same(value, preset.days)
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-input bg-card text-foreground hover:bg-accent",
-            )}
           >
             {preset.label}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>

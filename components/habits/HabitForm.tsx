@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronDown, PauseCircle } from "lucide-react";
+import { ChevronDown, Layers, PauseCircle } from "lucide-react";
 import { createHabit, updateHabit } from "@/lib/actions/habits";
 import { focusFirstInvalid, useFormErrors } from "@/lib/forms";
 import { habitSchema, type ScheduleInput } from "@/lib/validation/habit";
@@ -18,9 +18,10 @@ import { Field } from "@/components/ui/form-field";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
-import { surfaceVariants } from "@/components/ui/surface";
+import { Surface, surfaceVariants } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
 import { Segmented } from "@/components/ui/segmented";
+import { SectionTitle } from "@/components/ui/section-title";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WeekdayPicker } from "@/components/habits/WeekdayPicker";
 import { IconPicker, ColorPicker } from "@/components/pillars/IconColorPicker";
@@ -133,6 +134,8 @@ export function HabitForm({
   const accent = accentStyles(color ?? pillar?.color);
   const iconName = icon ?? pillar?.icon ?? null;
   const PreviewIcon = (iconName && ICONS_BY_NAME[iconName]) || null;
+  // Luz da cor do hábito no preview: gradiente (background-image), para o vidro continuar no fundo.
+  const previewTint = `linear-gradient(135deg, ${color ?? pillar?.color ?? DEFAULT_ACCENT}33, transparent 75%)`;
 
   const routineItems = [
     { value: NO_ROUTINE, label: "Sem rotina" },
@@ -179,11 +182,11 @@ export function HabitForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-7">
-      <div
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-6">
+      <Surface
         data-ui="habit-preview"
-        className={cn(surfaceVariants(), "flex items-center gap-3 transition-colors duration-300")}
-        style={accent.soft}
+        className="flex items-center gap-3 transition-colors duration-300"
+        style={{ backgroundImage: previewTint }}
         aria-hidden
       >
         <IconBadge icon={PreviewIcon ?? undefined} size="lg" accent={color ?? pillar?.color ?? null} />
@@ -193,10 +196,10 @@ export function HabitForm({
           </p>
           <p className="truncate text-xs text-muted-foreground">
             {summary}
-            {measured && toNumber(target) ? ` · meta ${toNumber(target)} ${unit}` : ""}
+            {measured && toNumber(target) ? ` · meta ${toNumber(target)} ${unit}` : ""}
           </p>
         </div>
-      </div>
+      </Surface>
 
       <Field id="habit-name" label="Nome" required error={errors.name}>
         {(props) => (
@@ -215,8 +218,8 @@ export function HabitForm({
         )}
       </Field>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium">O que você quer?</p>
+      <div className="space-y-3">
+        <SectionTitle>O que você quer?</SectionTitle>
         <Segmented
           label="Tipo de hábito"
           value={habitType}
@@ -233,8 +236,8 @@ export function HabitForm({
       </div>
 
       {habitType === "build" ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Como medir</p>
+        <div className="space-y-3">
+          <SectionTitle>Como medir</SectionTitle>
           <Segmented
             label="Como medir"
             value={tracking}
@@ -249,62 +252,64 @@ export function HabitForm({
               { value: "time", label: "Tempo" },
             ]}
           />
+          {measured ? (
+            <Field
+              id="habit-target"
+              label={`Meta diária (${unit === "ml" ? "ml" : "minutos"})`}
+              required
+              error={errors.target_value}
+              hint={tracking === "quantity" ? "Ex: 3000 ml de água por dia" : "Ex: 60 minutos de estudo por dia"}
+            >
+              {(props) => (
+                <div className="space-y-3">
+                  <div className="relative">
+                    <Input
+                      {...props}
+                      inputMode="numeric"
+                      value={target}
+                      onChange={(e) => {
+                        setTarget(e.target.value.replace(/[^\d.,]/g, ""));
+                        clear("target_value");
+                      }}
+                      onBlur={() => validateField(values, "target_value")}
+                      placeholder={tracking === "quantity" ? "3000" : "60"}
+                      className="pr-14"
+                    />
+                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+                      {unit}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Metas rápidas">
+                    {GOAL_CHIPS[tracking as "quantity" | "time"].map((n) => (
+                      <Chip
+                        key={n}
+                        active={toNumber(target) === n}
+                        onClick={() => {
+                          setTarget(String(n));
+                          clear("target_value");
+                        }}
+                      >
+                        {n}&nbsp;{unit}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Field>
+          ) : null}
         </div>
       ) : null}
 
-      {measured ? (
-        <Field
-          id="habit-target"
-          label={`Meta diária (${unit === "ml" ? "ml" : "minutos"})`}
-          required
-          error={errors.target_value}
-          hint={tracking === "quantity" ? "Ex: 3000 ml de água por dia" : "Ex: 60 minutos de estudo por dia"}
-        >
-          {(props) => (
-            <div className="space-y-2.5">
-              <div className="relative">
-                <Input
-                  {...props}
-                  inputMode="numeric"
-                  value={target}
-                  onChange={(e) => {
-                    setTarget(e.target.value.replace(/[^\d.,]/g, ""));
-                    clear("target_value");
-                  }}
-                  onBlur={() => validateField(values, "target_value")}
-                  placeholder={tracking === "quantity" ? "3000" : "60"}
-                  className="pr-14"
-                />
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
-                  {unit}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Metas rápidas">
-                {GOAL_CHIPS[tracking as "quantity" | "time"].map((n) => (
-                  <Chip
-                    key={n}
-                    active={toNumber(target) === n}
-                    onClick={() => {
-                      setTarget(String(n));
-                      clear("target_value");
-                    }}
-                  >
-                    {n} {unit}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-          )}
-        </Field>
-      ) : null}
-
-      <div className={cn("space-y-3", frequencyLocked && "opacity-60")}>
+      <div className="space-y-3">
         {frequencyLocked ? (
           <Notice icon={PauseCircle} tone="warning" badge="warning">
             <p>Este hábito está em pausa por tempo indeterminado. Retome-o para alterar a frequência.</p>
           </Notice>
         ) : null}
-        <fieldset disabled={frequencyLocked} className="space-y-3 border-0 p-0">
+        <fieldset
+          disabled={frequencyLocked}
+          className={cn("min-w-0 space-y-3 border-0 p-0", frequencyLocked && "opacity-60")}
+        >
         <Field id="habit-schedule" label="Frequência" required>
           {(props) => (
             <Select
@@ -374,7 +379,7 @@ export function HabitForm({
         {scheduleType === "interval" ? (
           <Field id="habit-interval" label="A cada quantos dias" required error={errors["schedule.interval_days"]}>
             {(props) => (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <Input
                   {...props}
                   inputMode="numeric"
@@ -396,7 +401,7 @@ export function HabitForm({
                         clear("schedule.interval_days");
                       }}
                     >
-                      {n} dias
+                      {n}&nbsp;dias
                     </Chip>
                   ))}
                 </div>
@@ -408,7 +413,7 @@ export function HabitForm({
         {scheduleType === "specific_date" ? (
           <Field id="habit-date" label="Data" required error={errors["schedule.specific_date"]}>
             {(props) => (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <Input
                   {...props}
                   type="date"
@@ -435,10 +440,10 @@ export function HabitForm({
           </Field>
         ) : null}
 
-        <p aria-live="polite" className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
+        <Surface tone="inset" padding="row" aria-live="polite" className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground">Resumo: </span>
           {summary}
-        </p>
+        </Surface>
         </fieldset>
       </div>
 
@@ -464,12 +469,14 @@ export function HabitForm({
           )}
         </Field>
       ) : schemaV2 ? (
-        <p className="text-sm text-muted-foreground">
-          Quer agrupar hábitos em blocos como manhã e noite?{" "}
-          <Link href="/routines" className="font-medium text-primary underline underline-offset-4">
-            Criar rotinas
-          </Link>
-        </p>
+        <Notice icon={Layers}>
+          <p>
+            Quer agrupar hábitos em blocos como manhã e noite?{" "}
+            <Link href="/routines" className="font-medium text-primary underline underline-offset-4">
+              Criar rotinas
+            </Link>
+          </p>
+        </Notice>
       ) : null}
 
       <Field id="habit-pillar" label="Pilar" optionalHint>
@@ -513,13 +520,13 @@ export function HabitForm({
               />
             )}
           </Field>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Ícone</p>
+          <div className="space-y-3">
+            <SectionTitle>Ícone</SectionTitle>
             <IconPicker value={icon} onChange={setIcon} color={color ?? pillar?.color ?? DEFAULT_ACCENT} />
           </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Cor</p>
-            <div className="mb-2">
+          <div className="space-y-3">
+            <SectionTitle>Cor</SectionTitle>
+            <div>
               <Chip active={color === null} onClick={() => setColor(null)}>
                 Igual ao pilar
               </Chip>
@@ -527,8 +534,8 @@ export function HabitForm({
             <ColorPicker value={color} onChange={setColor} />
           </div>
           {schemaV2 ? (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Desafio</p>
+            <div className="space-y-3">
+              <SectionTitle>Desafio</SectionTitle>
               <p className="text-xs text-muted-foreground">
                 Um período fechado para criar o hábito, com contagem de dias e resumo no fim.
               </p>
@@ -545,7 +552,7 @@ export function HabitForm({
                       clear("challenge_days");
                     }}
                   >
-                    {n} dias
+                    {n}&nbsp;dias
                   </Chip>
                 ))}
               </div>
