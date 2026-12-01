@@ -135,6 +135,16 @@ Regras de `components/progress/BarChart.tsx` (base de todos os gráficos de barr
 - **`truncate` no detalhe** corta no meio da palavra ("nos dias qu…"). Detalhe usa `line-clamp-2`; `truncate` só no título de uma linha.
 - **Número no JSX** sai com ponto (`2.4`). Use `formatNumber` (pt-BR, vírgula decimal).
 
+## Financeiro (`components/finance`)
+
+- Dinheiro é **centavos inteiros** no banco e no código. Exiba com `formatBRL` (ou `formatBRLCompact`, para
+  rótulo de gráfico); leia o que a pessoa digita com `parseBRL`. Nunca faça conta com float.
+- Categorias e formas de pagamento vêm de `lib/finance/catalog.ts` (ícone e tom). As barras de valor usam
+  `TONE_BAR`, para o gráfico e a lista usarem a mesma cor.
+- Só o mês em destaque mostra o valor em cima da barra; o total dos meses fica embaixo, em texto.
+- Compra parcelada e gasto fixo não se misturam, e a parcela não vira um lançamento novo: a projeção sai
+  do plano (`lib/finance/installments.ts` e `summary.ts`). Regras em `docs/PLANO_FINANCEIRO.md`.
+
 ## Como conferir
 
 - `npm run check:ui`: ícones na escala, sem tamanhos soltos, `rounded-3xl` só em `surface.tsx` e

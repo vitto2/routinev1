@@ -36,6 +36,44 @@ export function relativeDays(daysAgo: number): string {
   return `há ${daysAgo} dias`;
 }
 
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const brlCompact = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** 123456 centavos -> "R$ 1.234,56". Sempre em centavos inteiros, nunca em ponto flutuante. */
+export function formatBRL(cents: number): string {
+  return brl.format(cents / 100);
+}
+
+/** 123456 centavos -> "R$ 1,2 mil" (para rótulos de gráfico, onde o valor inteiro não cabe). */
+export function formatBRLCompact(cents: number): string {
+  return brlCompact.format(cents / 100);
+}
+
+/**
+ * Texto digitado em reais -> centavos inteiros. Aceita "1.234,56", "1234,5", "1234.56" e "R$ 80".
+ * Devolve null se não for um valor maior que zero com no máximo duas casas decimais.
+ */
+export function parseBRL(input: string): number | null {
+  const raw = input.replace(/R\$|\s/gi, "");
+  if (!raw) return null;
+  let normalized: string;
+  if (raw.includes(",")) {
+    normalized = raw.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
+    normalized = raw.replace(/\./g, "");
+  } else {
+    normalized = raw;
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const cents = Math.round(Number(normalized) * 100);
+  return cents > 0 ? cents : null;
+}
+
 export function pluralize(count: number, singular: string, plural: string): string {
   return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
 }

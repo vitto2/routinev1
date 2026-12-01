@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarRange, ChartNoAxesCombined, User, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarRange, ChartNoAxesCombined, User, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QuickAddSheet } from "@/components/layout/QuickAddSheet";
 
@@ -33,6 +33,12 @@ const RIGHT_ITEMS: NavItem[] = [
     label: "Semana",
     icon: CalendarRange,
     matches: startsWithAny(["/week", "/day"]),
+  },
+  {
+    href: "/financeiro",
+    label: "Financeiro",
+    icon: Wallet,
+    matches: startsWithAny(["/financeiro"]),
   },
   { href: "/profile", label: "Perfil", icon: User, matches: startsWithAny(["/profile"]) },
 ];
