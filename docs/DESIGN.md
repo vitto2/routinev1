@@ -71,17 +71,19 @@ série, uma cor.
 |---|---|---|
 | `Surface` / `surfaceVariants` | qualquer cartão | `tone`: card (vidro), hero (vidro com luz de cor), inset, success, warning, danger (vidro com tom), dashed · `padding`: md (16), row (16 × 12), none · `interactive` |
 | `IconBadge` | ícone de item, de cartão, de estado | `size` sm/md/lg/xl · `tone` ou `accent` (cor do hábito, com contraste garantido) · sem ícone mostra um ponto |
-| `ListRow` | linha de lista e de navegação | `[ícone] [título + detalhe] [ação ou seta]`, altura mínima 64, link inteiro com `href` |
+| `ListRow` | linha de lista e de navegação | `[ícone] [título + detalhe] [ação ou seta]`, altura mínima 64, link inteiro com `href`; o detalhe quebra em até 2 linhas e nunca corta a palavra |
 | `CardHeading` / `Panel` / `HeadingValue` | cabeçalho de cartão | `[ícone 40] [título + descrição] [destaque à direita]` |
 | `SectionTitle` | título de seção | 12 px, caixa alta, contagem ou ação à direita |
 | `StatTile` | número com legenda em grade | vidro interno (`bg-muted/60`); altura igualada pela grade |
 | `Notice` | aviso, dica, erro e confirmação | `[ícone 32] [texto + ação]`; `role="alert"` para erro |
-| `Chip` | opção em pílula | 40 px de altura |
+| `Chip` | opção em pílula (metas, atalhos de data, duração de pausa) | 40 px de altura; não selecionada com `bg-muted/70` |
+| `Segmented` | escolha única em cartões (radiogroup) | altura mínima 56; ícone opcional acima do rótulo; setas do teclado movem a seleção; não selecionada com `bg-muted/70` |
 | `IconButton` / `IconLink` | botão ou link só de ícone | 40 × 40, glifo 20, `label` obrigatório |
 | `EmptyState` | lista vazia | selo 48 + título + ação |
 | `PageHeader` | topo das telas internas | `[voltar 40] [título] [ação]` na mesma linha |
 | `Button` | ação | `default` sólido (Iris) · `outline` vidro · `secondary` translúcido com blur · `ghost` |
 | `Dialog` / `Sheet` | diálogo e folha | vidro, com a mesma borda de luz |
+| `ConfirmDialog` | confirmar ação que apaga ou não se desfaz (arquivar, excluir, sair com dados pendentes) | diálogo de vidro com título, descrição, Cancelar e a ação; a ação destrutiva usa o tom de perigo. Nunca `window.confirm` |
 | `BottomNav` | navegação principal | vidro flutuante (`rounded-3xl`): Evolução, Hoje, (+), Semana, Perfil. Evolução também marca Análise e Revisão |
 
 ## Evolução (home) e registro rápido (`components/evolution`)
@@ -91,6 +93,7 @@ série, uma cor.
 - `FocusRow`: uma linha por hábito, com dias seguidos (ou semanas, na cota), "desde", recorde e o
   check de hoje. Hábito de quantidade ou tempo mostra o progresso e o botão de incremento. Usa a mesma
   fila offline da tela Hoje, e ao gravar o servidor revalida a home (a sequência atualiza sozinha).
+  Hábito que não é de hoje não tem check: a linha diz "não programado hoje" e o espaço do controle fica vazio, para alinhar as colunas.
 - `StripDots`: o estado de cada dia pela forma. Feito = círculo cheio · parcial = anel com leve
   preenchimento · não feito = anel · hoje em aberto = anel tracejado · sem programação = traço. A cor
   reforça; o `title` e o `aria-label` dizem o estado.
@@ -108,7 +111,7 @@ Regras de `components/progress/BarChart.tsx` (base de todos os gráficos de barr
 - **Rótulo de valor só na barra atual e na melhor.** O resto fica na dica e na tabela.
 - Cada coluna inteira é a área de toque e tem dica ao passar o mouse **e ao receber foco** (toque
   também).
-- Período em andamento: barra mais clara (`bg-primary/35`), sem contorno. Contorno é separação, e a
+- Período em andamento: barra esmaecida (`bg-primary/35`), sem contorno. A legenda diz "esmaecida", que vale nos dois temas (no escuro a barra fica mais escura, não mais clara). Contorno é separação, e a
   separação é um espaço de 2 px, não uma linha.
 - Rótulos do eixo centralizados na coluna, sem cortar. Com muitas colunas, só alguns rótulos aparecem.
 - Tabela equivalente para leitor de tela, **dentro de um `div className="sr-only"`** (ver armadilhas).
@@ -127,6 +130,11 @@ Regras de `components/progress/BarChart.tsx` (base de todos os gráficos de barr
 - **Números com unidade** ("63 dias") precisam de espaço não-separável (` `) para não quebrar a
   unidade para a linha de baixo.
 
+- **Branco sobre o vidro**: `bg-card` e `bg-background/xx` são quase brancos no claro. Sobre o vidro, a opção não selecionada some e parece um quadrado branco. Use `bg-muted/70`.
+- **Preposição com plural**: "às terças", "aos sábados". Use `WEEKDAY_AT` (`lib/dates`), e não `às ${WEEKDAY_PLURAL[...]}`: sábado e domingo pedem "aos".
+- **`truncate` no detalhe** corta no meio da palavra ("nos dias qu…"). Detalhe usa `line-clamp-2`; `truncate` só no título de uma linha.
+- **Número no JSX** sai com ponto (`2.4`). Use `formatNumber` (pt-BR, vírgula decimal).
+
 ## Como conferir
 
 - `npm run check:ui`: ícones na escala, sem tamanhos soltos, `rounded-3xl` só em `surface.tsx` e
@@ -138,6 +146,8 @@ Regras de `components/progress/BarChart.tsx` (base de todos os gráficos de barr
   (`icon-badge`, `icon-button`, `check`, `list-row`, `habit-row`, `task-row`, `focus-row`, `focus-hero`,
   `bar-chart`, `heatmap-card`, `surface`, `period-summary`) para medição automática.
 
+- Captura em dev: abra em `http://localhost:<porta>`, não em `127.0.0.1`. O Next 16 bloqueia recursos de dev de outra origem, e a página fica sem hidratar (os botões não respondem).
+
 ## Ao criar uma tela ou componente novo
 
 1. Precisa de um cartão? `Surface` (ou `surfaceVariants` num link/botão). Não escreva `bg-card` com
@@ -148,3 +158,5 @@ Regras de `components/progress/BarChart.tsx` (base de todos os gráficos de barr
 5. Um gráfico? Siga "Gráficos" e coloque a tabela de apoio num `div sr-only`.
 6. Rodou `npm run check:ui` e `npm run check:contrast`, abriu em 390 px nos dois temas e mediu a
    rolagem horizontal? Pronto.
+7. Ação que apaga ou não se desfaz? `ConfirmDialog`, nunca `window.confirm`.
+8. Opção não selecionada? `bg-muted/70`, nunca branco.
