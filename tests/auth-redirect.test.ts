@@ -9,10 +9,10 @@ describe("safeNextPath (proteção contra open redirect)", () => {
     assert.equal(safeNextPath("/progress/calendar?m=2026-09"), "/progress/calendar?m=2026-09");
   });
 
-  it("usa o padrão quando vazio ou ausente", () => {
-    assert.equal(safeNextPath(null), "/today");
-    assert.equal(safeNextPath(undefined), "/today");
-    assert.equal(safeNextPath(""), "/today");
+  it("usa o padrão (a home de evolução) quando vazio ou ausente", () => {
+    assert.equal(safeNextPath(null), "/");
+    assert.equal(safeNextPath(undefined), "/");
+    assert.equal(safeNextPath(""), "/");
     assert.equal(safeNextPath("", "/week"), "/week");
   });
 
@@ -31,7 +31,7 @@ describe("safeNextPath (proteção contra open redirect)", () => {
       "today",
     ];
     for (const attack of attacks) {
-      assert.equal(safeNextPath(attack), "/today", JSON.stringify(attack));
+      assert.equal(safeNextPath(attack), "/", JSON.stringify(attack));
     }
   });
 });

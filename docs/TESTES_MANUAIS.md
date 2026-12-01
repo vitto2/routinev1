@@ -37,6 +37,26 @@ janela anônima.
 - [ ] Ícone de **nota**: salvar um texto, fechar, reabrir (o texto continua).
 - [ ] Tarefa: concluir e desfazer; editar e excluir pedem confirmação.
 
+## 3a. Evolução (a tela principal)
+
+- [ ] Abrir o app: a primeira aba é **Evolução**. O hábito com mais dias seguidos aparece em destaque, com
+      o número, a data de início ("desde …") e o recorde.
+- [ ] Conte os dias seguidos de um hábito à mão: bate com o número. Hoje pendente não quebra a sequência.
+- [ ] Marcar um hábito pelo check da própria lista, sem trocar de tela: o check fica preenchido e o número
+      de dias atualiza (em marcos, aparece a mensagem de parabéns).
+- [ ] Desfazer no aviso devolve o check e o número anteriores.
+- [ ] Hábito de quantidade: "+250 ml" soma na lista; ao chegar na meta, o hábito conclui.
+- [ ] Hábito "3 vezes por semana": mostra "x de 3 nesta semana" e a sequência em semanas, sem faixa de dias.
+- [ ] Trocar **7 / 30 / 60 dias**: o resumo e a comparação com o período anterior mudam, e a leitura
+      abaixo faz sentido com os números.
+- [ ] Gráfico de barras: tocar (ou passar o mouse) numa coluna mostra a semana e a porcentagem. A barra
+      mais clara é a semana em andamento.
+- [ ] Mapa de 12 semanas: tocar num dia mostra o que você fez nele. Dias que ainda não chegaram ficam vazios.
+- [ ] **Análise completa**, **Calendário** e **Revisão da semana** abrem a partir da home.
+- [ ] Sem nenhum hábito: a home mostra o convite para criar o primeiro.
+- [ ] Com **Ajustes > Acessibilidade > Tela e Tamanho do Texto > Reduzir transparência** ligado, os cartões
+      ficam sólidos e o texto continua legível. Repita no tema escuro.
+
 ## 4. Dias passados, Semana e Progresso
 
 - [ ] **Semana**: tocar na célula de ontem abre o dia; marcar um hábito lá atualiza a Semana.
@@ -78,7 +98,7 @@ janela anônima.
       abre em janela própria, com o ícone certo.
 - [ ] Roteiro de `docs/OFFLINE.md` ("Como testar à mão"): marcar sem internet, ver a faixa, voltar a
       internet e ver "alterações sincronizadas".
-- [ ] Sem internet, as telas Hoje, Semana, Progresso e Perfil abrem (última visita).
+- [ ] Sem internet, as telas Evolução, Hoje, Semana, Progresso e Perfil abrem (última visita).
 
 ## 10. Segurança e isolamento
 

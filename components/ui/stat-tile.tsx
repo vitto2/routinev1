@@ -38,7 +38,7 @@ export function StatTile({
       {Icon ? <Icon className={cn("mb-1.5 size-4", iconClassName)} aria-hidden /> : null}
       <p
         className={cn(
-          "max-w-full truncate font-bold leading-none tabular-nums",
+          "max-w-full truncate font-bold leading-none",
           size === "md" ? "text-lg" : "text-sm",
           tone === "danger" && "text-destructive",
         )}

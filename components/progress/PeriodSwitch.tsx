@@ -11,19 +11,26 @@ export function parsePeriod(value: string | undefined): PeriodDays {
 }
 
 /** Seletor do período do resumo (links: a página é renderizada no servidor). */
-export function PeriodSwitch({ active }: { active: PeriodDays }) {
+export function PeriodSwitch({
+  active,
+  basePath = "/progress",
+}: {
+  active: PeriodDays;
+  /** rota que recebe o `?p=`: "/" na home de evolução, "/progress" na análise */
+  basePath?: string;
+}) {
   return (
     <nav
       aria-label="Período do resumo"
       data-ui="segmented-switch"
-      className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-muted p-1"
+      className="grid grid-cols-3 gap-1 rounded-2xl border border-white/30 bg-muted/60 p-1 backdrop-blur-xl dark:border-white/10"
     >
       {PERIODS.map((days) => {
         const isActive = days === active;
         return (
           <Link
             key={days}
-            href={days === DEFAULT_PERIOD ? "/progress" : `/progress?p=${days}`}
+            href={days === DEFAULT_PERIOD ? basePath : `${basePath}?p=${days}`}
             aria-current={isActive ? "page" : undefined}
             scroll={false}
             className={cn(

@@ -8,8 +8,11 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
 - **Hábitos** de marcar, de quantidade (ml, páginas...), de tempo (min) e de evitar, com frequência
   flexível: todo dia, dias da semana, X vezes por semana, data específica ou a cada N dias.
 - **Pilares** (áreas da vida), **tarefas** com data, hora e prioridade, e **rotinas** (manhã, tarde, noite).
-- **Hoje** (o coração do app, tudo em 1 toque), **Semana**, **Progresso** (7, 30 ou 60 dias, quantas vezes
-  cada hábito foi feito, padrão por dia da semana), **calendário mensal** e **revisão semanal**.
+- **Evolução** (a tela principal): há quantos dias seguidos você está focado em cada hábito, desde quando,
+  o recorde e o próximo marco; a constância dos últimos 7, 30 ou 60 dias comparada ao período anterior;
+  a evolução semanal, um mapa das últimas 12 semanas e uma leitura do período. O check de hoje fica na lista.
+- **Hoje** (registro de hábitos e tarefas, tudo em 1 toque), **Semana**, **análise completa** (padrão por
+  dia da semana, tarefas e cada hábito), **calendário mensal** e **revisão semanal**.
 - **Sequências** 🔥 e mensagens de marco, **desafios** de 21/30/66/90 dias, **pausa/férias** que não
   quebra a sequência, notas por dia, edição de dias passados e **Desfazer**.
 - **Avisos no iPhone** pelo app Atalhos (tarefas pendentes com os nomes, nos horários que você escolher),
@@ -72,7 +75,8 @@ Antes de subir mudanças: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm r
 |---|---|
 | `docs/PLAN.md` | plano técnico original (arquitetura, schema, regras) |
 | `docs/PLANO_V2.md` | as 14 funcionalidades da V2, decisões e limitações |
-| `docs/DESIGN.md` | sistema de design: escalas de ícone, card e espaçamento e os componentes de `components/ui` |
+| `docs/PLANO_V3.md` | evolução na home e visual Liquid Glass: pedido, pesquisa, decisões e verificação |
+| `docs/DESIGN.md` | sistema de design: vidro (Liquid Glass), escalas, componentes, gráficos e armadilhas |
 | `docs/NOTIFICACOES.md` | configurar os avisos pelo atalho do iPhone |
 | `docs/GOOGLE_LOGIN.md` | configurar o login com Google |
 | `docs/OFFLINE.md` | como funciona a marcação offline e como testar |
@@ -80,9 +84,9 @@ Antes de subir mudanças: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm r
 
 ## Estrutura
 
-- `app/(auth)` login e cadastro · `app/(app)` área logada (Hoje, Semana, Progresso, Perfil, Hábitos, Pilares, Rotinas, Revisão) · `app/api` atalho de pendências e exportação
-- `components/ui` sistema de design (Surface, IconBadge, ListRow, Panel, Notice, Chip...) · `lib/actions` mutações (Server Actions) · `lib/data` leituras · `lib/offline` fila de marcações offline
-- `lib/scheduling`, `lib/scoring`, `lib/dates`, `lib/progress` regras de negócio (funções puras, testadas)
+- `app/(auth)` login e cadastro · `app/(app)` área logada (Evolução em `/`, Hoje, Semana, Progresso, Perfil, Hábitos, Pilares, Rotinas, Revisão) · `app/api` atalho de pendências e exportação
+- `components/ui` sistema de design em vidro (Surface, IconBadge, ListRow, Panel, Notice, Chip...) · `components/evolution` a home de evolução (hero, dias focados, mapa) · `lib/actions` mutações (Server Actions) · `lib/data` leituras · `lib/offline` fila de marcações offline
+- `lib/scheduling`, `lib/scoring`, `lib/dates`, `lib/progress` regras de negócio (funções puras, testadas). Na home: `lib/progress/focus.ts` (dias focados), `lib/progress/evolution.ts` (constância) e `lib/progress/home.ts` (modelo da tela)
 - `supabase/migrations` schema, RLS e evoluções · `scripts` verificações · `tests` testes · `public/sw.js` service worker
 
 ## Regras que não podem ser quebradas
@@ -95,3 +99,5 @@ Antes de subir mudanças: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm r
 - **RLS ligado em todas as tabelas.** Nova tabela = nova policy + teste em `scripts/check-db.mjs`.
 - **Segredos** (`SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`) só no servidor/Vercel.
   Nunca em código, commit ou conversa. `.env.local` está no `.gitignore`.
+- **Sequências e "desde" vêm dos registros**: `computeStreak` calcula tudo (testado). A home não guarda
+  contagem própria, então não há como ela divergir da tela Hoje.

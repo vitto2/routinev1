@@ -4,11 +4,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Paleta nomeada (docs/PLANO_V3.md): Lumen, Ink, Iris, Lagoon, Ember, Coral, Night, Moon. */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
   --font-heading: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -52,78 +55,80 @@
 }
 
 :root {
-  --background: oklch(0.975 0.012 280);
-  --foreground: oklch(0.2 0.04 280);
+  color-scheme: light;
+  --background: oklch(0.955 0.014 278);
+  --foreground: oklch(0.2 0.045 280);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.04 280);
+  --card-foreground: oklch(0.2 0.045 280);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.04 280);
-  --primary: oklch(0.5 0.23 277);
+  --popover-foreground: oklch(0.2 0.045 280);
+  --primary: oklch(0.5 0.22 277);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.94 0.025 280);
   --secondary-foreground: oklch(0.28 0.06 280);
-  --muted: oklch(0.955 0.015 280);
+  --muted: oklch(0.945 0.018 280);
   --muted-foreground: oklch(0.46 0.035 280);
   --accent: oklch(0.93 0.04 280);
   --accent-foreground: oklch(0.3 0.09 280);
-  --destructive: oklch(0.5 0.21 25);
-  --success: oklch(0.47 0.12 160);
+  --destructive: oklch(0.5 0.21 15);
+  --success: oklch(0.46 0.1 180);
   --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.56 0.14 68);
+  --warning: oklch(0.52 0.14 50);
   --border: oklch(0.9 0.02 280);
   --input: oklch(0.6 0.035 280);
-  --ring: oklch(0.5 0.23 277);
-  --chart-1: oklch(0.5 0.23 277);
+  --ring: oklch(0.5 0.22 277);
+  --chart-1: oklch(0.5 0.22 277);
   --chart-2: oklch(0.5 0.13 160);
   --chart-3: oklch(0.62 0.15 70);
   --chart-4: oklch(0.55 0.2 350);
   --chart-5: oklch(0.55 0.12 220);
   --radius: 0.875rem;
   --sidebar: oklch(0.985 0.006 280);
-  --sidebar-foreground: oklch(0.2 0.04 280);
-  --sidebar-primary: oklch(0.5 0.23 277);
+  --sidebar-foreground: oklch(0.2 0.045 280);
+  --sidebar-primary: oklch(0.5 0.22 277);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.93 0.04 280);
   --sidebar-accent-foreground: oklch(0.3 0.09 280);
   --sidebar-border: oklch(0.9 0.02 280);
-  --sidebar-ring: oklch(0.5 0.23 277);
+  --sidebar-ring: oklch(0.5 0.22 277);
 }
 
 .dark {
-  --background: oklch(0.14 0.02 280);
-  --foreground: oklch(0.96 0.01 280);
-  --card: oklch(0.19 0.025 280);
-  --card-foreground: oklch(0.96 0.01 280);
-  --popover: oklch(0.22 0.028 280);
-  --popover-foreground: oklch(0.96 0.01 280);
-  --primary: oklch(0.77 0.15 277);
-  --primary-foreground: oklch(0.15 0.04 280);
-  --secondary: oklch(0.26 0.03 280);
+  color-scheme: dark;
+  --background: oklch(0.15 0.035 280);
+  --foreground: oklch(0.96 0.012 280);
+  --card: oklch(0.22 0.04 280);
+  --card-foreground: oklch(0.96 0.012 280);
+  --popover: oklch(0.24 0.045 280);
+  --popover-foreground: oklch(0.96 0.012 280);
+  --primary: oklch(0.78 0.14 277);
+  --primary-foreground: oklch(0.16 0.04 280);
+  --secondary: oklch(0.28 0.035 280);
   --secondary-foreground: oklch(0.95 0.01 280);
-  --muted: oklch(0.24 0.025 280);
-  --muted-foreground: oklch(0.82 0.03 280);
-  --accent: oklch(0.3 0.06 280);
-  --accent-foreground: oklch(0.93 0.04 280);
-  --destructive: oklch(0.78 0.15 22);
-  --success: oklch(0.82 0.14 160);
-  --success-foreground: oklch(0.15 0.04 160);
-  --warning: oklch(0.8 0.15 80);
-  --border: oklch(0.3 0.03 280);
+  --muted: oklch(0.27 0.03 280);
+  --muted-foreground: oklch(0.83 0.03 280);
+  --accent: oklch(0.32 0.07 280);
+  --accent-foreground: oklch(0.94 0.03 280);
+  --destructive: oklch(0.78 0.15 15);
+  --success: oklch(0.8 0.12 180);
+  --success-foreground: oklch(0.16 0.04 180);
+  --warning: oklch(0.82 0.15 65);
+  --border: oklch(0.34 0.04 280);
   --input: oklch(0.55 0.04 280);
-  --ring: oklch(0.77 0.14 277);
-  --chart-1: oklch(0.77 0.15 277);
+  --ring: oklch(0.78 0.14 277);
+  --chart-1: oklch(0.78 0.14 277);
   --chart-2: oklch(0.76 0.15 160);
   --chart-3: oklch(0.8 0.15 80);
   --chart-4: oklch(0.72 0.17 350);
   --chart-5: oklch(0.75 0.12 220);
-  --sidebar: oklch(0.19 0.025 280);
-  --sidebar-foreground: oklch(0.96 0.01 280);
-  --sidebar-primary: oklch(0.77 0.15 277);
-  --sidebar-primary-foreground: oklch(0.15 0.04 280);
-  --sidebar-accent: oklch(0.3 0.06 280);
-  --sidebar-accent-foreground: oklch(0.93 0.04 280);
-  --sidebar-border: oklch(0.3 0.03 280);
-  --sidebar-ring: oklch(0.72 0.15 277);
+  --sidebar: oklch(0.22 0.04 280);
+  --sidebar-foreground: oklch(0.96 0.012 280);
+  --sidebar-primary: oklch(0.78 0.14 277);
+  --sidebar-primary-foreground: oklch(0.16 0.04 280);
+  --sidebar-accent: oklch(0.32 0.07 280);
+  --sidebar-accent-foreground: oklch(0.94 0.03 280);
+  --sidebar-border: oklch(0.34 0.04 280);
+  --sidebar-ring: oklch(0.78 0.14 277);
 }
 
 @layer base {
@@ -137,9 +142,95 @@
     @apply font-sans;
   }
 }
+
+/* ---------------------------------------------------------------
+   Liquid Glass (docs/PLANO_V3.md, seção 3).
+   Vidro = fundo do card em ~72% sobre o que está atrás, com desfoque e saturação,
+   brilho na borda (linha de luz no topo) e sombra suave. Sem SVG de refração:
+   o Safari do iPhone não aplica filtro SVG dentro de backdrop-filter.
+   --------------------------------------------------------------- */
+@layer components {
+  .glass {
+    background-color: color-mix(in oklab, var(--card) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.6),
+      inset 0 0 0 1px oklch(1 0 0 / 0.2),
+      0 18px 40px -24px oklch(0.3 0.12 280 / 0.45);
+  }
+
+  .dark .glass {
+    background-color: color-mix(in oklab, var(--card) 66%, transparent);
+    box-shadow:
+      inset 0 1px 0 0 oklch(1 0 0 / 0.14),
+      inset 0 0 0 1px oklch(1 0 0 / 0.08),
+      0 20px 44px -24px oklch(0 0 0 / 0.7);
+  }
+
+  /* Hover e toque: uma camada de brilho por cima do vidro (background-image, para não apagar o vidro). */
+  .glass-interactive:hover {
+    background-image: linear-gradient(oklch(1 0 0 / 0.14), oklch(1 0 0 / 0.14));
+  }
+
+  .dark .glass-interactive:hover {
+    background-image: linear-gradient(oklch(1 0 0 / 0.06), oklch(1 0 0 / 0.06));
+  }
+
+  /* Sem suporte a backdrop-filter, ou com "reduzir transparência": vidro vira cartão sólido. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .dark .glass {
+      background-color: var(--card);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .dark .glass {
+      background-color: var(--card);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .glass,
+    .dark .glass {
+      box-shadow: inset 0 0 0 1px var(--foreground);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------
+   Fundo "aurora": manchas de luz fixas atrás de todo o conteúdo.
+   É o que o vidro desfoca e refrata. Sem animação em loop (custo no celular).
+   --------------------------------------------------------------- */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 46vmax at 8% -4%, oklch(0.72 0.17 277 / 0.36), transparent 70%),
+    radial-gradient(50vmax 40vmax at 104% 16%, oklch(0.8 0.12 180 / 0.28), transparent 70%),
+    radial-gradient(56vmax 42vmax at -6% 96%, oklch(0.82 0.13 60 / 0.22), transparent 70%),
+    radial-gradient(48vmax 38vmax at 100% 104%, oklch(0.74 0.17 10 / 0.18), transparent 70%);
+}
+
+.dark .aurora {
+  background:
+    radial-gradient(60vmax 46vmax at 8% -4%, oklch(0.5 0.2 277 / 0.4), transparent 70%),
+    radial-gradient(50vmax 40vmax at 104% 16%, oklch(0.5 0.1 180 / 0.24), transparent 70%),
+    radial-gradient(56vmax 42vmax at -6% 96%, oklch(0.5 0.12 55 / 0.18), transparent 70%),
+    radial-gradient(48vmax 38vmax at 100% 104%, oklch(0.5 0.18 10 / 0.16), transparent 70%);
+}
+
 /* ---------------------------------------------------------------
    Animações discretas (<= 300ms). Tudo é desligado em
    prefers-reduced-motion no final do arquivo.
+   Entrada com "backwards": depois de terminar, o elemento não guarda
+   transform, o que deixaria elementos fixos presos a ele.
    --------------------------------------------------------------- */
 @keyframes rise-in {
   from {
@@ -196,7 +287,7 @@
 }
 
 .animate-rise {
-  animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-check {
@@ -212,7 +303,7 @@
 }
 
 .page-enter {
-  animation: rise-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .confetti-piece {
@@ -239,3 +330,4 @@
     display: none;
   }
 }
+

@@ -1,6 +1,7 @@
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import type { SeriesPoint, Trend } from "@/lib/progress/series";
 import { cn } from "@/lib/utils";
+import { surfaceVariants } from "@/components/ui/surface";
 
 const pct = (value: number) => Math.round(value * 100);
 
@@ -42,8 +43,12 @@ function TrendNote({ trend, period }: { trend: Trend; period: "semana" | "mês" 
 }
 
 /**
- * Barras de consistência por período. Os rótulos de % ficam visíveis (a barra
- * nunca é o único canal) e há uma tabela equivalente para leitores de tela.
+ * Barras de consistência por período (regras em docs/DESIGN.md, "Gráficos"):
+ * - barra de até 24 px, ponta arredondada e base reta, crescendo da linha de base;
+ * - grade só com linhas sólidas e finas (sem tracejado);
+ * - rótulo de valor só na barra atual e na melhor: o resto fica na dica e na tabela;
+ * - cada coluna inteira é a área de toque e tem dica ao passar o mouse ou ao receber foco;
+ * - tabela equivalente, para leitor de tela.
  */
 export function BarChart({
   title,
@@ -60,94 +65,143 @@ export function BarChart({
   footnote?: string;
 }) {
   const hasData = points.some((p) => p.percent !== null);
+  const last = points.length - 1;
+
+  let bestIndex = -1;
+  points.forEach((p, i) => {
+    if (p.percent === null) return;
+    if (bestIndex < 0 || p.percent > (points[bestIndex].percent ?? -1)) bestIndex = i;
+  });
+  const labelled = new Set([last, bestIndex].filter((i) => i >= 0 && points[i].percent !== null));
+  // Com muitas colunas, o eixo mostra só alguns rótulos (início, a cada três e o atual).
+  const showAxisLabel = (i: number) => points.length <= 8 || i % 3 === 0 || i === last;
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <section data-ui="bar-chart" className={cn(surfaceVariants(), "space-y-4")}>
+      <div className="space-y-1">
         <h3 className="text-sm font-semibold">{title}</h3>
         {trend ? <TrendNote trend={trend} period={period} /> : null}
       </div>
 
       {hasData ? (
         <>
-          <div aria-hidden className="relative">
-            <div className="pointer-events-none absolute inset-x-0 top-5 h-28 border-t border-dashed border-border" />
-            <div className="pointer-events-none absolute inset-x-0 top-[4.25rem] h-px border-t border-dashed border-border/60" />
-            <div className="relative flex h-[8.5rem] items-end gap-1.5">
-              {points.map((p) => (
-                <div
-                  key={p.key}
-                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
-                  title={`${p.detail}: ${p.percent === null ? "sem hábitos programados" : `${pct(p.percent)}%`}`}
-                >
-                  <span className="text-xs font-semibold tabular-nums leading-none">
-                    {p.percent === null ? "—" : `${pct(p.percent)}%`}
-                  </span>
-                  <div className="flex h-28 w-full items-end">
+          <div className="relative h-36 pt-5">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-5 bottom-0">
+              <div className="absolute inset-x-0 top-0 h-px bg-border/60" />
+              <div className="absolute inset-x-0 top-1/2 h-px bg-border/60" />
+              <div className="absolute inset-x-0 bottom-0 h-px bg-border" />
+            </div>
+
+            <div className="relative flex h-full items-end gap-0.5">
+              {points.map((p, i) => {
+                const height = p.percent === null ? 0 : Math.max(pct(p.percent), 3);
+                const edge =
+                  i === 0 ? "left-0" : i === last ? "right-0" : "left-1/2 -translate-x-1/2";
+                const description = `${p.detail}: ${
+                  p.percent === null
+                    ? "sem hábitos programados"
+                    : `${pct(p.percent)}%, ${p.completed} de ${p.scheduled}`
+                }${p.partial ? ", em andamento" : ""}`;
+
+                return (
+                  <div
+                    key={p.key}
+                    tabIndex={0}
+                    aria-label={description}
+                    className="group relative flex h-full min-w-0 flex-1 items-end justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                  >
                     <div
                       className={cn(
-                        "w-full rounded-t-lg transition-[height] duration-500 ease-out",
+                        "w-full max-w-6 rounded-t-sm transition-[height] duration-500 ease-out",
                         p.percent === null
-                          ? "h-1 rounded-none bg-muted"
+                          ? "h-0.5 rounded-none bg-muted-foreground/40"
                           : p.partial
-                            ? "border-2 border-b-0 border-primary bg-primary/15"
+                            ? "bg-primary/35"
                             : "bg-primary",
                       )}
-                      style={
-                        p.percent === null
-                          ? undefined
-                          : { height: `${Math.max(pct(p.percent), 3)}%` }
-                      }
+                      style={p.percent === null ? undefined : { height: `${height}%` }}
                     />
+
+                    {labelled.has(i) && p.percent !== null ? (
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute text-xs font-semibold leading-none"
+                        style={{ bottom: `calc(${height}% + 4px)` }}
+                      >
+                        {pct(p.percent)}%
+                      </span>
+                    ) : null}
+
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "glass pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs group-hover:block group-focus:block",
+                        edge,
+                      )}
+                    >
+                      <span className="font-semibold">
+                        {p.percent === null ? "—" : `${pct(p.percent)}%`}
+                      </span>{" "}
+                      <span className="text-muted-foreground">{p.detail}</span>
+                    </span>
                   </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 flex gap-1.5">
-              {points.map((p) => (
-                <span
-                  key={p.key}
-                  className={cn(
-                    "min-w-0 flex-1 truncate text-center text-xs text-muted-foreground",
-                    p.partial && "font-semibold text-foreground",
-                  )}
-                >
-                  {p.label}
-                </span>
-              ))}
+                );
+              })}
             </div>
           </div>
+
+          {/* Rótulo centralizado na coluna, sem cortar: ele pode passar da largura da coluna. */}
+          <div className="mt-2 flex h-4 gap-0.5">
+            {points.map((p, i) => (
+              <span key={p.key} aria-hidden className="relative min-w-0 flex-1">
+                {showAxisLabel(i) ? (
+                  <span
+                    className={cn(
+                      "absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-none text-muted-foreground",
+                      p.partial && "font-semibold text-foreground",
+                    )}
+                  >
+                    {p.label}
+                  </span>
+                ) : null}
+              </span>
+            ))}
+          </div>
+
           {points.some((p) => p.partial) ? (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Barra vazada: {period} em andamento (fora da tendência).
+            <p className="text-xs text-muted-foreground">
+              Barra clara: {period} em andamento, fora da tendência.
             </p>
           ) : null}
-          {footnote ? <p className="mt-3 text-sm text-foreground">{footnote}</p> : null}
+          {footnote ? <p className="text-sm text-foreground">{footnote}</p> : null}
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Período</th>
-                <th scope="col">Concluídos</th>
-                <th scope="col">Programados</th>
-                <th scope="col">Consistência</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr key={p.key}>
-                  <th scope="row">
-                    {p.detail}
-                    {p.partial ? " (em andamento)" : ""}
-                  </th>
-                  <td>{p.completed}</td>
-                  <td>{p.scheduled}</td>
-                  <td>{p.percent === null ? "sem hábitos programados" : `${pct(p.percent)}%`}</td>
+          {/* O sr-only fica no div: uma tabela com células em nowrap ignora a largura de 1 px e estoura a tela. */}
+          <div className="sr-only">
+            <table>
+              <caption>{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Período</th>
+                  <th scope="col">Concluídos</th>
+                  <th scope="col">Programados</th>
+                  <th scope="col">Consistência</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {points.map((p) => (
+                  <tr key={p.key}>
+                    <th scope="row">
+                      {p.detail}
+                      {p.partial ? " (em andamento)" : ""}
+                    </th>
+                    <td>{p.completed}</td>
+                    <td>{p.scheduled}</td>
+                    <td>{p.percent === null ? "sem hábitos programados" : `${pct(p.percent)}%`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">

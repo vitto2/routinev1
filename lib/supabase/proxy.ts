@@ -45,7 +45,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isPublicPath) {
-    return NextResponse.redirect(new URL("/today", request.url));
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return response;

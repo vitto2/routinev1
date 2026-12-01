@@ -76,7 +76,7 @@ export async function signUp(
     };
   }
 
-  redirect("/today");
+  redirect("/");
 }
 
 export async function signIn(
@@ -102,7 +102,7 @@ export async function signIn(
     return { error: "Email ou senha inválidos.", message: null };
   }
 
-  redirect("/today");
+  redirect("/");
 }
 
 export async function signOut() {

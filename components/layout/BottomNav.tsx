@@ -2,58 +2,77 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, CalendarRange, TrendingUp, User, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarRange, ChartNoAxesCombined, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QuickAddSheet } from "@/components/layout/QuickAddSheet";
 
-const LEFT_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/today", label: "Hoje", icon: CalendarCheck },
-  { href: "/week", label: "Semana", icon: CalendarRange },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** rotas que mantêm esta aba marcada (ex.: Análise e Revisão fazem parte da Evolução) */
+  matches: (pathname: string) => boolean;
+};
+
+const startsWithAny = (prefixes: string[]) => (pathname: string) =>
+  prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+const LEFT_ITEMS: NavItem[] = [
+  {
+    href: "/",
+    label: "Evolução",
+    icon: ChartNoAxesCombined,
+    matches: (p) => p === "/" || startsWithAny(["/progress", "/review"])(p),
+  },
+  { href: "/today", label: "Hoje", icon: CalendarCheck, matches: startsWithAny(["/today"]) },
 ];
 
-const RIGHT_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/progress", label: "Progresso", icon: TrendingUp },
-  { href: "/profile", label: "Perfil", icon: User },
+const RIGHT_ITEMS: NavItem[] = [
+  {
+    href: "/week",
+    label: "Semana",
+    icon: CalendarRange,
+    matches: startsWithAny(["/week", "/day"]),
+  },
+  { href: "/profile", label: "Perfil", icon: User, matches: startsWithAny(["/profile"]) },
 ];
 
+/**
+ * Barra flutuante de vidro: fica sobre o conteúdo, com o botão de adicionar no centro.
+ * Veja docs/PLANO_V3.md (navegação) e docs/DESIGN.md.
+ */
 export function BottomNav({ today }: { today: string }) {
   const pathname = usePathname();
-  const isActive = (href: string) => pathname.startsWith(href);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-      <div className="mx-auto flex max-w-md items-stretch justify-between px-1 pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label="Principal"
+      className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2"
+    >
+      <div className="glass mx-auto flex max-w-md items-stretch justify-between rounded-3xl border-white/50 px-1.5 py-1 dark:border-white/10">
         {LEFT_ITEMS.map((item) => (
-          <NavLink key={item.href} {...item} active={isActive(item.href)} />
+          <NavLink key={item.href} item={item} active={item.matches(pathname)} />
         ))}
         <div className="flex flex-1 items-center justify-center">
           <QuickAddSheet today={today} />
         </div>
         {RIGHT_ITEMS.map((item) => (
-          <NavLink key={item.href} {...item} active={isActive(item.href)} />
+          <NavLink key={item.href} item={item} active={item.matches(pathname)} />
         ))}
       </div>
     </nav>
   );
 }
 
-function NavLink({
-  href,
-  label,
-  icon: Icon,
-  active,
-}: {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  active: boolean;
-}) {
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const { href, label, icon: Icon } = item;
+
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-xs font-semibold transition-colors",
+        "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-xs font-semibold transition-colors duration-200",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
