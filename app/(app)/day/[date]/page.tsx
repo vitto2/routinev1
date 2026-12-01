@@ -11,17 +11,18 @@ import { getTasksForDate } from "@/lib/data/tasks";
 import {
   WEEKDAY_NAMES,
   addDaysISO,
-  formatDisplayDate,
   todayISO,
   weekRangeOf,
   weekdayOf,
 } from "@/lib/dates";
+import { formatDayMonth } from "@/lib/dates/long";
 import { validateLogDate } from "@/lib/logging/rules";
 import { activeScheduleOn, isQuotaOn, isScheduledOn } from "@/lib/scheduling";
 import { completionsIn, dailyScore } from "@/lib/scoring";
 import { HabitListItem } from "@/components/habits/HabitListItem";
 import { TaskListItem } from "@/components/tasks/TaskListItem";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { ScoreCard } from "@/components/progress/ScoreCard";
 import { buttonVariants } from "@/components/ui/button";
 import { IconLink, IconLinkOff } from "@/components/ui/icon-button";
@@ -79,21 +80,23 @@ export default async function DayPage({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-3">
+      {/* Título de tela no padrão do app; o voltar leva à Semana, de onde o dia foi aberto. */}
+      <PageHeader title={weekdayName} backHref="/week" />
+
+      <div className="space-y-3">
         <div className="flex items-center gap-2">
           {hasPrevious ? (
             <IconLink
               href={`/day/${previousDay}`}
               icon={ChevronLeft}
-              label={`Dia anterior, ${formatDisplayDate(previousDay)}`}
+              label={`Dia anterior, ${formatDayMonth(previousDay)}`}
             />
           ) : (
             <IconLinkOff icon={ChevronLeft} />
           )}
           <div className="min-w-0 flex-1 text-center">
-            <h1 className="text-xl font-bold tracking-tight">{weekdayName}</h1>
-            <p className="text-sm text-muted-foreground">
-              {formatDisplayDate(date)}
+            <p className="text-base font-semibold">
+              {formatDayMonth(date)}
               {isToday ? " · hoje" : ""}
             </p>
           </div>
@@ -101,7 +104,7 @@ export default async function DayPage({
             <IconLink
               href={`/day/${nextDay}`}
               icon={ChevronRight}
-              label={`Próximo dia, ${formatDisplayDate(nextDay)}`}
+              label={`Próximo dia, ${formatDayMonth(nextDay)}`}
             />
           ) : (
             <IconLinkOff icon={ChevronRight} />
@@ -109,17 +112,17 @@ export default async function DayPage({
         </div>
 
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/week" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link href="/week" className={buttonVariants({ variant: "outline" })}>
             <CalendarDays aria-hidden />
             Semana
           </Link>
           {!isToday ? (
-            <Link href="/today" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link href="/today" className={buttonVariants({ variant: "outline" })}>
               Voltar para hoje
             </Link>
           ) : null}
         </div>
-      </header>
+      </div>
 
       {!isToday ? (
         <Notice icon={History}>
@@ -175,7 +178,7 @@ export default async function DayPage({
         <SectionTitle
           aside={
             tasks.length > 0 ? (
-              <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {tasksDone}/{tasks.length}
               </span>
             ) : undefined

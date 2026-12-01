@@ -25,6 +25,7 @@ import { TaskListItem } from "@/components/tasks/TaskListItem";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ScoreCard } from "@/components/progress/ScoreCard";
 import { SectionTitle } from "@/components/ui/section-title";
+import { buttonVariants } from "@/components/ui/button";
 import type { HabitLog, HabitWithSchedules } from "@/types/domain";
 
 /** Quantas tarefas atrasadas aparecem de cara; o resto fica atrás de "Ver mais". */
@@ -177,7 +178,7 @@ export default async function TodayPage() {
         <SectionTitle
           aside={
             tasks.length > 0 ? (
-              <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {tasksDone}/{tasks.length}
               </span>
             ) : undefined
@@ -209,7 +210,12 @@ export default async function TodayPage() {
           </div>
           {overdue.length > OVERDUE_VISIBLE ? (
             <details className="group">
-              <summary className="flex h-10 cursor-pointer list-none items-center justify-center rounded-xl border border-dashed border-border text-sm font-medium text-muted-foreground hover:bg-accent/40 [&::-webkit-details-marker]:hidden">
+              <summary
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "w-full cursor-pointer list-none text-muted-foreground [&::-webkit-details-marker]:hidden",
+                })}
+              >
                 <span className="group-open:hidden">
                   Ver mais {overdue.length - OVERDUE_VISIBLE}
                 </span>

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { setHabitNote } from "@/lib/actions/habitLogs";
-import { formatDisplayDate } from "@/lib/dates";
+import { formatDayMonth } from "@/lib/dates/long";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,10 +63,7 @@ function NoteForm({
           aria-label="Nota do dia"
           placeholder="Como foi hoje? O que ajudou ou atrapalhou?"
         />
-        <p
-          className="text-right text-xs text-muted-foreground tabular-nums"
-          aria-live="polite"
-        >
+        <p className="text-right text-xs text-muted-foreground" aria-live="polite">
           {text.length}/{MAX}
         </p>
       </div>
@@ -75,6 +72,7 @@ function NoteForm({
           <Button
             type="button"
             variant="outline"
+            size="lg"
             className="flex-1"
             disabled={pending}
             onClick={() => save(null)}
@@ -82,7 +80,7 @@ function NoteForm({
             Remover
           </Button>
         ) : null}
-        <Button type="submit" className="flex-1" disabled={pending}>
+        <Button type="submit" size="lg" className="flex-1" disabled={pending}>
           {pending ? "Salvando..." : "Salvar nota"}
         </Button>
       </div>
@@ -111,8 +109,8 @@ export function HabitNoteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">{habitName}</DialogTitle>
-          <DialogDescription>Nota de {formatDisplayDate(dateISO)}</DialogDescription>
+          <DialogTitle className="font-display text-xl font-bold tracking-tight">{habitName}</DialogTitle>
+          <DialogDescription>Nota de {formatDayMonth(dateISO)}</DialogDescription>
         </DialogHeader>
         <NoteForm
           habitId={habitId}
