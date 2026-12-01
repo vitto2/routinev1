@@ -40,7 +40,7 @@ export function TimezoneSync({ current }: { current: string }) {
         Este dispositivo usa <b>{device}</b>. O dia dos seus registros e os lembretes seguem o fuso
         do perfil.
       </p>
-      <Button size="sm" onClick={apply} disabled={pending}>
+      <Button variant="outline" onClick={apply} disabled={pending}>
         {pending ? "Atualizando..." : "Usar o fuso deste dispositivo"}
       </Button>
     </Notice>

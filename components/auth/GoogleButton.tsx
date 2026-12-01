@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { CircleAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 /** Só aparece quando o login com Google foi configurado (NEXT_PUBLIC_GOOGLE_AUTH=true). */
 export const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true";
@@ -67,9 +69,9 @@ export function GoogleButton({ label = "Continuar com o Google" }: { label?: str
         {pending ? "Abrindo o Google..." : label}
       </Button>
       {error ? (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {error}
-        </p>
+        <Notice icon={CircleAlert} tone="danger" badge="danger" role="alert">
+          <p className="font-medium">{error}</p>
+        </Notice>
       ) : null}
     </div>
   );

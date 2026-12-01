@@ -2,50 +2,28 @@
 
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 
-const OPTIONS: { value: string; label: string; icon: LucideIcon }[] = [
-  { value: "light", label: "Claro", icon: Sun },
-  { value: "dark", label: "Escuro", icon: Moon },
-  { value: "system", label: "Sistema", icon: Monitor },
+const OPTIONS: SegmentedOption<string>[] = [
+  { value: "light", label: "Claro" },
+  { value: "dark", label: "Escuro" },
+  { value: "system", label: "Sistema" },
 ];
 
 const subscribe = () => () => {};
 
+/** Escolha de aparência no padrão Segmented (vidro de campo, como os demais seletores). */
 export function ThemeToggle() {
   const { theme = "system", setTheme } = useTheme();
   // O tema só é conhecido no navegador: evita marcar opção errada na hidratação.
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   return (
-    <div
-      role="radiogroup"
-      aria-label="Aparência"
-      data-ui="segmented-switch"
-      className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-muted p-1"
-    >
-      {OPTIONS.map(({ value, label, icon: Icon }) => {
-        const active = mounted && theme === value;
-        return (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => setTheme(value)}
-            className={cn(
-              "flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
-              active
-                ? "bg-card text-foreground shadow-sm ring-1 ring-border"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-          </button>
-        );
-      })}
-    </div>
+    <Segmented
+      label="Aparência"
+      value={mounted ? theme : ""}
+      onChange={setTheme}
+      options={OPTIONS}
+    />
   );
 }

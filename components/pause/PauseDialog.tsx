@@ -12,6 +12,7 @@ import { Chip } from "@/components/ui/chip";
 import { Notice } from "@/components/ui/notice";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
+import { surfaceVariants } from "@/components/ui/surface";
 import {
   Dialog,
   DialogContent,
@@ -141,8 +142,10 @@ function PauseForm({
                     aria-pressed={checked}
                     onClick={() => toggle(habit.id)}
                     className={cn(
-                      "flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left text-sm transition-colors",
-                      checked ? "border-primary bg-primary/10" : "border-input bg-card hover:bg-accent",
+                      "flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left text-sm transition-[background-color,border-color]",
+                      checked
+                        ? "border-primary bg-primary/10"
+                        : "border-input bg-card/75 backdrop-blur-xl hover:bg-accent/70",
                     )}
                   >
                     <span
@@ -193,7 +196,7 @@ function PauseForm({
             }}
           />
         ) : null}
-        <p aria-live="polite" className="rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
+        <p aria-live="polite" className={cn(surfaceVariants({ tone: "inset", padding: "row" }), "text-sm")}>
           {summary}
         </p>
       </div>
@@ -234,7 +237,7 @@ export function PauseDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">
+          <DialogTitle className="font-display text-xl font-bold tracking-tight">
             {fixedHabitId ? "Pausar este hábito" : "Pausar hábitos"}
           </DialogTitle>
           <DialogDescription>

@@ -1,5 +1,8 @@
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { IconBadge } from "@/components/ui/icon-badge";
 import { Panel } from "@/components/ui/panel";
+import { surfaceVariants } from "@/components/ui/surface";
 
 const FILES = [
   { tipo: "registros", label: "Registros diários", hint: "Cada hábito, dia a dia, com valores e notas" },
@@ -7,7 +10,11 @@ const FILES = [
   { tipo: "habitos", label: "Hábitos", hint: "Configuração de cada hábito" },
 ];
 
-/** Cartão do Perfil: baixa os dados em CSV (abre no Excel e no Google Planilhas). */
+/**
+ * Cartão do Perfil: baixa os dados em CSV (abre no Excel e no Google Planilhas).
+ * Cada arquivo é uma linha de vidro interno (tom inset), não um bloco branco.
+ * É um <a> comum, e não um Link, para o download nativo do navegador.
+ */
 export function ExportCard() {
   return (
     <Panel
@@ -21,10 +28,14 @@ export function ExportCard() {
             <a
               href={`/api/export?tipo=${file.tipo}`}
               download
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2 transition-colors hover:bg-accent"
+              className={cn(
+                surfaceVariants({ tone: "inset", padding: "row", interactive: true }),
+                "flex min-h-16 items-center gap-3",
+              )}
             >
+              <IconBadge icon={FileSpreadsheet} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold leading-snug">{file.label}</span>
+                <span className="block font-medium leading-snug">{file.label}</span>
                 <span className="block text-xs text-muted-foreground">{file.hint}</span>
               </span>
               <Download className="size-4 shrink-0 text-muted-foreground" aria-hidden />
