@@ -2,12 +2,13 @@
 
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 
 const OPTIONS: SegmentedOption<string>[] = [
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Escuro" },
-  { value: "system", label: "Sistema" },
+  { value: "light", label: "Claro", icon: Sun },
+  { value: "dark", label: "Escuro", icon: Moon },
+  { value: "system", label: "Sistema", icon: Monitor },
 ];
 
 const subscribe = () => () => {};
