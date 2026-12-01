@@ -27,7 +27,7 @@ export const surfaceVariants = cva("border", {
         "glass rounded-2xl border-warning/30 bg-gradient-to-br from-warning/12 to-warning/12 text-foreground",
       danger:
         "glass rounded-2xl border-destructive/30 bg-gradient-to-br from-destructive/10 to-destructive/10 text-foreground",
-      dashed: "rounded-2xl border-dashed border-border bg-transparent",
+      dashed: "rounded-2xl border-dashed border-muted-foreground/40 bg-card/40 text-foreground backdrop-blur-xl",
     },
     padding: {
       none: "",
