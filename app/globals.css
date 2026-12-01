@@ -177,6 +177,12 @@
     background-image: linear-gradient(oklch(1 0 0 / 0.06), oklch(1 0 0 / 0.06));
   }
 
+  /* Toasts (sonner): vidro também, sobre o fundo de luz. */
+  [data-sonner-toast] {
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+  }
+
   /* Sem suporte a backdrop-filter, ou com "reduzir transparência": vidro vira cartão sólido. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass,

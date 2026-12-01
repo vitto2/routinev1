@@ -67,7 +67,7 @@ export function Segmented<T extends string>({
               option.description ? "" : "items-center text-center",
               active
                 ? "border-primary bg-primary/10 shadow-sm ring-1 ring-primary"
-                : "border-input bg-card hover:bg-accent",
+                : "border-input bg-card/75 backdrop-blur-xl hover:bg-accent/70",
             )}
           >
             <span className="block text-sm font-semibold">{option.label}</span>
