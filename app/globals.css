@@ -212,6 +212,13 @@
    Fundo "aurora": manchas de luz fixas atrás de todo o conteúdo.
    É o que o vidro desfoca e refrata. Sem animação em loop (custo no celular).
    --------------------------------------------------------------- */
+/* Conteúdo nunca cria rolagem lateral: o que passar da largura da tela é cortado.
+   `hidden` é o fallback para navegadores antigos; `clip` não cria área de rolagem (o sticky continua). */
+.no-x-scroll {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
 .aurora {
   position: fixed;
   inset: 0;
