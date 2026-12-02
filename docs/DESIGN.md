@@ -144,6 +144,10 @@ Regras de `components/progress/BarChart.tsx` (base de todos os gráficos de barr
 - Só o mês em destaque mostra o valor em cima da barra; o total dos meses fica embaixo, em texto.
 - Compra parcelada e gasto fixo não se misturam, e a parcela não vira um lançamento novo: a projeção sai
   do plano (`lib/finance/installments.ts` e `summary.ts`). Regras em `docs/PLANO_FINANCEIRO.md`.
+- Contas pendentes: vencida = vermelho (texto e superfície de perigo); vence em até 7 dias = âmbar; o resto é
+  neutro. Uma conta vencida não some sem ser paga, encerrada ou excluída. Regras em `docs/PLANO_CONTAS.md`.
+- Pagar uma conta cria uma saída no Financeiro; desfazer apaga essa saída. O pagamento e a saída andam juntos:
+  apagar a saída desfaz o pagamento, e o banco garante uma só cobrança por conta e mês.
 
 ## Como conferir
 

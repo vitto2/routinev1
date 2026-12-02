@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = process.argv[2] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro"];
+const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes"];
 
 let pgcrypto = null;
 try {
@@ -312,6 +312,47 @@ await check("apagar rotina zera habits.routine_id (on delete set null)", async (
   const { rows } = await q(`select routine_id from habits where id = $1`, [s.habit]);
   return rows[0].routine_id === null;
 });
+// ---------------------------------------------------------------- 4b. contas pendentes (migração 0007)
+console.log("\n[4b] Contas pendentes");
+await expectError("conta mensal exige dia do vencimento", /check constraint/i, () =>
+  q(`insert into finance_bills (user_id, description, amount_cents, category, payment_method, kind, start_month)
+     values ($1, 'x', 100, 'bills', 'pix', 'monthly', '2026-06')`, [A]),
+);
+await expectError("conta avulsa não aceita dia do vencimento", /check constraint/i, () =>
+  q(`insert into finance_bills (user_id, description, amount_cents, category, payment_method, kind, due_on, due_day)
+     values ($1, 'x', 100, 'bills', 'pix', 'once', '2026-11-27', 5)`, [A]),
+);
+const bill = (await q(
+  `insert into finance_bills (user_id, description, amount_cents, category, payment_method, kind, due_day, start_month)
+   values ($1, 'Conta de luz', 18000, 'bills', 'pix', 'monthly', 10, '2026-06') returning id`, [A])).rows[0].id;
+const pay = async (period) => {
+  const entry = (await q(
+    `insert into finance_entries (user_id, kind, description, amount_cents, category, payment_method, occurred_on)
+     values ($1, 'expense', 'Conta de luz', 18000, 'bills', 'pix', '2026-12-02') returning id`, [A])).rows[0].id;
+  await q(`insert into finance_bill_payments (user_id, bill_id, period, entry_id) values ($1, $2, $3, $4)`, [A, bill, period, entry]);
+  return entry;
+};
+const firstEntry = await pay("2026-12");
+await expectError("uma conta só pode ser paga uma vez por período", /unique|duplicate/i, () => pay("2026-12"));
+await check("apagar a saída desfaz o pagamento (cascata) e a conta volta a pendente", async () => {
+  await q(`delete from finance_entries where id = $1`, [firstEntry]);
+  const { rows } = await q(`select count(*)::int as n from finance_bill_payments where bill_id = $1 and period = '2026-12'`, [bill]);
+  return rows[0].n === 0;
+});
+await check("B não vê as contas nem os pagamentos de A (RLS)", async () => {
+  const seenBills = await as(B, () => q(`select count(*)::int as n from finance_bills where user_id = $1`, [A]));
+  const seenPayments = await as(B, () => q(`select count(*)::int as n from finance_bill_payments where user_id = $1`, [A]));
+  return seenBills.rows[0].n === 0 && seenPayments.rows[0].n === 0;
+});
+await expectError("B não pode pagar a conta de A com uma saída própria", /row-level security/i, () =>
+  as(B, async () => {
+    const own = (await q(
+      `insert into finance_entries (user_id, kind, description, amount_cents, category, payment_method, occurred_on)
+       values ($1, 'expense', 'x', 100, 'bills', 'pix', '2026-12-02') returning id`, [B])).rows[0].id;
+    return q(`insert into finance_bill_payments (user_id, bill_id, period, entry_id) values ($1, $2, '2026-11', $3)`, [B, bill, own]);
+  }),
+);
+
 await check("apagar usuário remove perfil e todos os dados dele (cascade)", async () => {
   await q(`delete from auth.users where id = $1`, [A]);
   for (const t of ["profiles", "pillars", "habits", "habit_logs", "tasks"]) {

@@ -20,6 +20,8 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
 - **Financeiro**: entradas e saídas com categoria e forma de pagamento (Pix, crédito, débito e outras),
   compras **parceladas** (dívidas, com a parcela atual e o que falta), gastos **fixos** mensais, saldo do
   mês, projeção dos próximos 6 meses e uma leitura automática do período.
+- **Contas pendentes**: cadastre contas fixas (todo mês) e avulsas. O Financeiro mostra o que está por pagar e
+  o que venceu, até ser pago. Pagar com um toque vira uma saída; dá para desfazer.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
 ## Stack
@@ -32,10 +34,11 @@ Supabase (Postgres, Auth, RLS) · Vercel.
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
    `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`,
-   `0006_financeiro.sql`.
+   `0006_financeiro.sql`, `0007_contas_pendentes.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
    Sem a `0003`, o onboarding não aparece. Os avisos pelo iPhone não precisam de migration.
    Sem a `0006`, a aba Financeiro mostra um aviso e o restante do app segue normal.
+   Sem a `0007`, o cartão de contas pendentes mostra um aviso e o restante do Financeiro segue normal.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 

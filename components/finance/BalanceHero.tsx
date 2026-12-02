@@ -1,12 +1,23 @@
-import { ArrowDownLeft, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Receipt, type LucideIcon } from "lucide-react";
 import { IconBadge, type IconBadgeTone } from "@/components/ui/icon-badge";
 import { surfaceVariants } from "@/components/ui/surface";
 import type { MonthSummary } from "@/lib/finance/summary";
 import { formatBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Saldo do mês em destaque, com entradas e saídas em linhas inteiras (o valor nunca corta). */
-export function BalanceHero({ summary }: { summary: MonthSummary }) {
+/**
+ * Saldo do mês em destaque, com entradas e saídas em linhas inteiras (o valor nunca corta).
+ * Se o mês ainda tem contas por pagar, a linha "Ainda a pagar" mostra quanto falta.
+ */
+export function BalanceHero({
+  summary,
+  pendingCount = 0,
+  pendingCents = 0,
+}: {
+  summary: MonthSummary;
+  pendingCount?: number;
+  pendingCents?: number;
+}) {
   const positive = summary.balanceCents >= 0;
 
   return (
@@ -20,6 +31,9 @@ export function BalanceHero({ summary }: { summary: MonthSummary }) {
       <div className="space-y-2">
         <Row icon={ArrowUpRight} tone="success" label="Entradas" value={formatBRL(summary.incomeCents)} />
         <Row icon={ArrowDownLeft} tone="warning" label="Saídas" value={formatBRL(summary.expenseCents)} />
+        {pendingCount > 0 ? (
+          <Row icon={Receipt} tone="primary" label="Ainda a pagar" value={formatBRL(pendingCents)} />
+        ) : null}
       </div>
     </section>
   );

@@ -3,8 +3,10 @@ import { CalendarDays, CreditCard, Landmark, Plus, Receipt, Wallet } from "lucid
 import { requireUser } from "@/lib/auth";
 import { getOrCreateProfile } from "@/lib/data/profile";
 import { financeReady, getFinanceEntries } from "@/lib/data/finance";
+import { billsReady, getActiveBills, getBillPayments } from "@/lib/data/bills";
 import { addMonths, isValidMonth, monthOf, todayISO } from "@/lib/dates";
 import { monthInsights, monthSummary, openDebts, upcomingExpenses } from "@/lib/finance/summary";
+import { overdueInsight, pendingBills, pendingCentsByMonth, pendingInMonth } from "@/lib/finance/bills";
 import { formatBRL } from "@/lib/format";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -15,6 +17,7 @@ import { FinanceInsights } from "@/components/finance/FinanceInsights";
 import { FinanceUnavailable } from "@/components/finance/FinanceUnavailable";
 import { MonthSwitch } from "@/components/finance/MonthSwitch";
 import { PaymentSplit } from "@/components/finance/PaymentSplit";
+import { PendingBillsCard } from "@/components/finance/PendingBillsCard";
 import { UpcomingBars } from "@/components/finance/UpcomingBars";
 import { ListRow, RowChevron } from "@/components/ui/list-row";
 import { IconBadge } from "@/components/ui/icon-badge";
@@ -31,7 +34,10 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "saidas", label: "Saídas" },
 ];
 
-/** Painel do mês: saldo, leitura, compromissos, gastos por categoria e forma de pagamento, lançamentos. */
+/**
+ * Painel do Financeiro. Ordem: contas pendentes (sempre o agora), depois o mês escolhido:
+ * saldo, leitura, compromissos, categorias, formas de pagamento, dívidas e lançamentos.
+ */
 export default async function FinanceiroPage({
   searchParams,
 }: {
@@ -53,12 +59,27 @@ export default async function FinanceiroPage({
     );
   }
 
-  const entries = await getFinanceEntries(supabase);
+  const billsOk = await billsReady(supabase);
+  const [entries, bills, payments] = await Promise.all([
+    getFinanceEntries(supabase),
+    billsOk ? getActiveBills(supabase) : Promise.resolve([]),
+    billsOk ? getBillPayments(supabase) : Promise.resolve([]),
+  ]);
+
   const summary = monthSummary(entries, month);
   const previous = monthSummary(entries, addMonths(month, -1));
-  const upcoming = upcomingExpenses(entries, month, 6);
+  const pendingProjection = pendingCentsByMonth(bills, payments, month, 6);
+  const upcoming = upcomingExpenses(entries, month, 6).map((point, i) => ({
+    month: point.month,
+    cents: point.cents + pendingProjection[i],
+  }));
   const debts = openDebts(entries);
-  const insights = monthInsights(summary, previous, debts);
+  const pending = pendingBills({ bills, payments, today });
+  const monthPending = pendingInMonth(bills, payments, month);
+  const monthPendingCents = monthPending.reduce((sum, item) => sum + item.cents, 0);
+  const insights = [overdueInsight(pending), ...monthInsights(summary, previous, debts)]
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 4);
   const totalDebt = debts.reduce((sum, debt) => sum + debt.remainingCents, 0);
   const occurrences = summary.occurrences.filter((o) =>
     filter === "todos" ? true : filter === "entradas" ? o.entry.kind === "income" : o.entry.kind === "expense",
@@ -79,6 +100,8 @@ export default async function FinanceiroPage({
         }
       />
 
+      <PendingBillsCard ready={billsOk} hasBills={bills.length > 0} items={pending} today={today} />
+
       <MonthSwitch month={month} hrefFor={(target) => hrefFor(target)} />
 
       {entries.length === 0 ? (
@@ -91,11 +114,11 @@ export default async function FinanceiroPage({
         />
       ) : null}
 
-      <BalanceHero summary={summary} />
+      <BalanceHero summary={summary} pendingCount={monthPending.length} pendingCents={monthPendingCents} />
 
       {insights.length > 0 ? <FinanceInsights lines={insights} /> : null}
 
-      <Panel icon={CalendarDays} title="Próximos 6 meses" description="Saídas previstas: parcelas a vencer e fixos.">
+      <Panel icon={CalendarDays} title="Próximos 6 meses" description="Saídas previstas: parcelas, fixos e contas a pagar.">
         <UpcomingBars points={upcoming} current={month} />
       </Panel>
 

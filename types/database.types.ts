@@ -13,6 +13,7 @@ export type ScheduleType =
 export type TaskPriority = "low" | "medium" | "high";
 export type FinanceKind = "income" | "expense";
 export type FinancePaymentMethod = "pix" | "credit" | "debit" | "cash" | "boleto" | "transfer" | "other";
+export type BillKind = "monthly" | "once";
 export type RoutinePeriod = "morning" | "afternoon" | "evening" | "custom";
 
 export interface Database {
@@ -254,6 +255,62 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["finance_entries"]["Insert"]>;
+        Relationships: [];
+      };
+      finance_bills: {
+        Row: {
+          id: string;
+          user_id: string;
+          description: string;
+          amount_cents: number;
+          category: string;
+          payment_method: FinancePaymentMethod;
+          kind: BillKind;
+          due_day: number | null;
+          start_month: string | null;
+          due_on: string | null;
+          active: boolean;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          description: string;
+          amount_cents: number;
+          category: string;
+          payment_method: FinancePaymentMethod;
+          kind: BillKind;
+          due_day?: number | null;
+          start_month?: string | null;
+          due_on?: string | null;
+          active?: boolean;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["finance_bills"]["Insert"]>;
+        Relationships: [];
+      };
+      finance_bill_payments: {
+        Row: {
+          id: string;
+          user_id: string;
+          bill_id: string;
+          period: string;
+          entry_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          bill_id: string;
+          period: string;
+          entry_id: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["finance_bill_payments"]["Insert"]>;
         Relationships: [];
       };
       routines: {

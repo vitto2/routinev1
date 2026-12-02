@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, Minus, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { createFinanceEntry, updateFinanceEntry } from "@/lib/actions/finance";
 import { categoriesFor, PAYMENT_METHODS } from "@/lib/finance/catalog";
 import { installmentValues } from "@/lib/finance/installments";
@@ -19,6 +19,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { surfaceVariants } from "@/components/ui/surface";
+import { Stepper } from "@/components/finance/Stepper";
 import { cn } from "@/lib/utils";
 
 type Entry = Database["public"]["Tables"]["finance_entries"]["Row"];
@@ -308,49 +309,6 @@ function ToggleRow({
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} aria-labelledby={`${id}-label`} />
-    </div>
-  );
-}
-
-function Stepper({
-  label,
-  valueText,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  valueText: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <div className={cn(surfaceVariants({ tone: "inset", padding: "md" }), "flex flex-col gap-3")}>
-      <p className="font-medium">{label}</p>
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-label={`Diminuir: ${label.toLowerCase()}`}
-          disabled={value <= min}
-          onClick={() => onChange(value - 1)}
-          className="flex size-10 items-center justify-center rounded-full border border-input bg-card/80 transition-transform duration-150 active:scale-90 disabled:opacity-40"
-        >
-          <Minus className="size-4" aria-hidden />
-        </button>
-        <span className="flex-1 text-center font-semibold">{valueText}</span>
-        <button
-          type="button"
-          aria-label={`Aumentar: ${label.toLowerCase()}`}
-          disabled={value >= max}
-          onClick={() => onChange(value + 1)}
-          className="flex size-10 items-center justify-center rounded-full border border-input bg-card/80 transition-transform duration-150 active:scale-90 disabled:opacity-40"
-        >
-          <Plus className="size-4" aria-hidden />
-        </button>
-      </div>
     </div>
   );
 }

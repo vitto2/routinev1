@@ -33,7 +33,7 @@ export const EXPENSE_CATEGORIES: CategoryDef[] = [
   { key: "food", label: "Alimentação", icon: Utensils, tone: "warning" },
   { key: "transport", label: "Transporte", icon: Car, tone: "primary" },
   { key: "housing", label: "Moradia", icon: House, tone: "primary" },
-  { key: "bills", label: "Contas", icon: Receipt, tone: "muted" },
+  { key: "bills", label: "Serviços", icon: Receipt, tone: "muted" },
   { key: "health", label: "Saúde", icon: HeartPulse, tone: "danger" },
   { key: "leisure", label: "Lazer", icon: Ticket, tone: "success" },
   { key: "shopping", label: "Compras", icon: ShoppingBag, tone: "primary" },
