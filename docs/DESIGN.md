@@ -84,7 +84,7 @@ série, uma cor.
 | `Button` | ação | `default` sólido (Iris) · `outline` vidro · `secondary` translúcido com blur · `ghost` |
 | `Dialog` / `Sheet` | diálogo e folha | vidro, com a mesma borda de luz |
 | `ConfirmDialog` | confirmar ação que apaga ou não se desfaz (arquivar, excluir, sair com dados pendentes) | diálogo de vidro com título, descrição, Cancelar e a ação; a ação destrutiva usa o tom de perigo. Nunca `window.confirm` |
-| `BottomNav` | navegação principal | vidro flutuante (`rounded-3xl`): Evolução, Hoje, (+), Semana, Perfil. Evolução também marca Análise e Revisão |
+| `BottomNav` | navegação principal | barra de vidro (`rounded-3xl`) com cinco itens de larguras iguais: Evolução, Hoje, Semana, Financeiro, Perfil. O botão + (`QuickAddSheet`) flutua no canto inferior direito, logo acima da barra. Evolução também marca Análise e Revisão |
 
 ## Evolução (home) e registro rápido (`components/evolution`)
 

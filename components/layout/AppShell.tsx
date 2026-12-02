@@ -13,7 +13,7 @@ export function AppShell({
       {/* Luz de fundo: o vidro desfoca e reflete isto. Fica fixa, atrás de todo o conteúdo. */}
       <div aria-hidden className="aurora" />
       <OfflineStatus />
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-36 pt-6">
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-44 pt-6">
         {children}
       </main>
       <BottomNav today={today} />

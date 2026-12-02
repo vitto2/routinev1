@@ -28,7 +28,7 @@ export function QuickAddSheet({ today }: { today: string }) {
           render={
             <Button
               size="icon"
-              className="size-14 -translate-y-5 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/40 transition-transform duration-150 active:scale-90"
+              className="pointer-events-auto size-14 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/40 transition-transform duration-150 active:scale-90"
               aria-label="Adicionar"
             />
           }
