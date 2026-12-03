@@ -1,26 +1,42 @@
 # Plano: importar automaticamente as contas do Nubank
 
-Status: planejamento. Nada foi implementado. As decisões em aberto estão no fim.
+Status: planejamento. Nada foi implementado. Fatos checados em 3/12/2026; o que ainda falta confirmar está em "Fatos" e em "Perguntas para a Pluggy".
 
 ## Resposta curta
 
-Dá para trazer as transações sem digitar, mas não por uma API direta da Nubank para contas pessoais (não encontrei nenhuma). O caminho regulado é o Open Finance: você autoriza no próprio app do Nubank, e um agregador (a Pluggy é a mais citada; a Belvo é alternativa) entrega as transações ao Routine.
+Dá para trazer as transações sem digitar, mas não por uma API direta da Nubank para contas pessoais (não encontrei nenhuma). O caminho regulado é o Open Finance: você autoriza no próprio app do Nubank, e um agregador entrega as transações ao Routine. A Pluggy é a mais citada; a Belvo é alternativa.
 
-O trabalho difícil não é a conexão, e sim evitar duplicatas (fatura do cartão, contas já pagas, lançamentos manuais, transferências entre contas suas). Por isso o plano começa pela conciliação, alimentada primeiro por arquivo de extrato, sem custo, e só depois pelo conector.
+A Pluggy tem um conector gratuito para uso pessoal, limitado a 5 conexões ativas. Isso pode tornar a opção A sem custo, mas ainda não sabemos se ele vale para um app próprio e se inclui o Open Finance e o cartão do Nubank.
+
+O trabalho difícil não é a conexão, e sim evitar duplicatas (fatura do cartão, contas já pagas, lançamentos manuais, transferências entre contas suas). Por isso o plano começa pela conciliação, que serve às duas opções.
 
 ## Opções
 
 | Opção | Como funciona | Prós | Contras |
 |---|---|---|---|
-| **A. Open Finance via agregador** (Pluggy ou Belvo) | Você autoriza no app do Nubank; o agregador envia contas e transações; sincronização automática | Automático; você não entrega sua senha ao app | Custo e limites do agregador; consentimento expira e precisa de renovação; dependência de terceiro; cobertura de cartão a confirmar |
+| **A. Open Finance via agregador** (Pluggy ou Belvo) | Você autoriza no app do Nubank; o agregador envia contas e transações; sincronização diária | Automático; você não entrega sua senha ao app; pode ser gratuito para uso pessoal (Pluggy) | Conector gratuito limitado a 5 conexões, com alcance a confirmar; conectores de Open Finance são "Premium" na Pluggy; consentimento expira; cartão a confirmar |
 | **B. Importar extrato** (OFX ou CSV exportado do app) | Você exporta e envia o arquivo; o app mostra prévia e você revisa | Grátis; sem terceiros; sem senha | Manual, a cada período; formato a confirmar; PDF é bem mais difícil de ler |
 | **C. Ler e-mails ou notificações** | Parser de mensagens | Sem custo | Frágil, muda sem aviso, cobertura parcial. Não recomendado |
 | **D. Login com CPF e senha** (raspagem) | O app entra na conta com a sua senha | Funciona com qualquer banco | Guarda senha bancária; contraria os termos do banco; quebra com frequência; risco alto de segurança e LGPD. Não recomendado |
 
 ## Recomendação
 
-1. **Fase 1: conciliação e importação de extrato (opção B).** Sem custo e sem terceiros. Essa parte é reaproveitada pela opção A.
-2. **Fase 2: conector Open Finance (opção A).** Troca o upload pela sincronização diária. Só vale a pena se o uso pessoal for gratuito ou se o preço couber no orçamento. Os preços ainda estão sendo confirmados (ver "Fatos").
+1. **Fase 1: conciliação e importação de extrato (opção B).** É necessária em qualquer cenário, não custa nada e não depende de terceiros.
+2. **Fase 2: conector Open Finance (opção A).** Só avance se a Pluggy confirmar as três condições abaixo:
+   - seu app pode usar o conector gratuito para os próprios dados;
+   - o Open Finance do Nubank está liberado sem plano pago;
+   - o cartão Nubank (faturas e transações) vem pelo Open Finance.
+3. **Teste antes de decidir, se você quiser.** O trial da Pluggy dá 15 dias de acesso completo à API. Com a sua conta Nubank real, dá para ver se cartão e transações chegam. Depois do trial, sem plano ativo, as conexões de contas reais ficam pausadas. Por isso, confirme o plano gratuito antes de depender dele.
+
+## Perguntas para a Pluggy
+
+Enviar ao suporte ou ao comercial antes de contratar ou de montar a integração:
+
+1. Meu app próprio pode usar o conector MeuPluggy gratuito para acessar os meus dados, ou ele vale só para o app MeuPluggy?
+2. O Open Finance da Nubank está liberado no plano gratuito, ou precisa de habilitação comercial?
+3. O Open Finance da Nubank retorna faturas e transações do cartão, com as parcelas?
+4. Qual a validade do consentimento, e a renovação é automática?
+5. Quais são os limites de chamadas no plano gratuito?
 
 ## Fluxo alvo
 
@@ -59,29 +75,38 @@ O trabalho difícil não é a conexão, e sim evitar duplicatas (fatura do cart�
 
 - O consentimento expira e a sincronização para até a renovação. O app precisa avisar ("Reconecte o Nubank") e mostrar "Atualizado há X dias".
 - Os dados do Open Finance podem chegar com atraso em relação ao app do banco.
+- O plano gratuito pode mudar de regra, ou passar a exigir plano pago.
 - Mudanças de API ou de termos do agregador.
 - A conciliação é heurística. Erros precisam ser desfeitos (status "ignorada" e desvincular resolvem).
 - Custo recorrente, se o plano for pago.
 
 ## Fatos
 
-Confirmados nas fontes:
-- O Open Finance é opcional e o cliente controla quais dados compartilha: [página da Nubank sobre Open Finance](https://nubank.com.br/nu/open-finance-nubank).
-- A Pluggy separa os limites da própria API dos limites que os bancos impõem: [documentação da Pluggy](https://docs.pluggy.ai/docs/rate-limits-of).
-- Uma página de terceiros cita trial de 14 dias com até 20 contas conectadas. Não é fonte oficial: [Toolmage](https://www.toolmage.com/pt/tool/pluggy/).
+Fontes lidas em 3/12/2026. As citações foram traduzidas pelo agente de leitura, porque as páginas estão em português e inglês. Confira o original antes de contratar.
 
-Ainda não confirmados:
-- Se o Meu Pluggy é gratuito, e com que limite, para uso pessoal. (Verificação em andamento.)
-- Preços dos planos pagos. Um relato no TabNews diz que o custo era cerca de R$ 2,5 mil por mês na Pluggy e R$ 6 mil na Belvo: [relato](https://www.tabnews.com.br/GuilhermeVieira/estou-desenvolvendo-um-app-de-financas-pessoais-e-nao-consigo-pagar-o-open-finance-pluggy-r2-5k-mes-belvo-r6k-mes-tecnospeed-r1-5k-de-entrada-r540). Não é fonte oficial.
-- Se a Nubank entrega fatura e transações do cartão pelo Open Finance.
+Confirmado nas páginas:
+- Pluggy, [página de preços](https://pluggy.ai/precos): o conector MeuPluggy gratuito tem o "limite de 5 conexões ativas por titular". Depois do trial, o uso pessoal da API com os próprios dados é gratuito "via conector MeuPluggy".
+- Pluggy, mesma página: plano Dados a partir de R$ 2.500/mês, até 500 conexões ativas, com contas, transações, cartões e webhooks de atualização. Trial de 15 dias de acesso completo à API. Depois do trial, conexões de contas reais ficam pausadas até ativar um plano, e os dados são guardados por 30 dias.
+- Pluggy, [README do MeuPluggy](https://github.com/pluggyai/meu-pluggy): o app é descrito como gratuito para o consumidor, e a atualização das informações é diária.
+- Pluggy, [visão geral do Open Finance](https://docs.pluggy.ai/en/docs/open-finance/overview): o Nubank aparece para contas pessoais e empresariais. Conectores de Open Finance são um recurso "Premium" que o comercial precisa habilitar.
+- Pluggy, [criação de item](https://docs.pluggy.ai/en/docs/open-finance/creating-item): o login do banco abre em pop-up na página da instituição, e o passo depende da instituição (QR code, link para o app ou credenciais). Não encontrei o passo específico do Nubank.
+- [Página do Nubank sobre Open Finance](https://nubank.com.br/nu/open-finance-nubank): o compartilhamento é opcional e fica no app do Nubank. A página não cita a Pluggy.
+- A Pluggy separa os limites da própria API dos limites que os bancos impõem: [documentação de limites](https://docs.pluggy.ai/docs/rate-limits-of) (documentação anterior).
+
+Não confirmado:
+- Se o conector gratuito serve para um app próprio, e não só para o app MeuPluggy.
+- Se o Open Finance do Nubank está liberado no plano gratuito. O rótulo "Premium" pesa aqui.
+- Se o cartão Nubank (faturas e transações) vem pelo Open Finance. Não encontrei menção específica.
 - Validade do consentimento. O prazo de 12 meses é de memória; conferir a Resolução Conjunta nº 1 no [site do BCB](https://normativos.bcb.gov.br).
-- Formato exato do extrato da Nubank (OFX ou CSV) e se a fatura do cartão pode ser exportada.
+- Limites de chamadas, e preço por conexão ou por usuário final: não encontrados.
+- Belvo: preço não verificado. Um [relato no TabNews](https://www.tabnews.com.br/GuilhermeVieira/estou-desenvolvendo-um-app-de-financas-pessoais-e-nao-consigo-pagar-o-open-finance-pluggy-r2-5k-mes-belvo-r6k-mes-tecnospeed-r1-5k-de-entrada-r540) cita R$ 6 mil por mês, sem fonte oficial.
+- Um [site de terceiros (Toolmage)](https://www.toolmage.com/pt/tool/pluggy/) cita trial de 14 dias e 20 contas. Isso contradiz a página oficial (15 dias), então vale a página oficial.
 
 ## Decisões em aberto
 
-1. O app é só para você, ou outras pessoas vão usar?
-2. Se o uso pessoal não for gratuito, você aceita pagar um agregador? Qual teto mensal?
-3. Começamos pela importação de extrato e ligamos o conector depois, ou esperamos pelo conector?
+1. O app é só para você, ou outras pessoas vão usar? Isso decide se o conector gratuito pode servir o app.
+2. Você quer testar a Pluggy no trial de 15 dias com a sua conta Nubank? A autorização é feita por você no app do Nubank; eu não recebo sua senha.
+3. Começamos pela fase 1 (importação de extrato e revisão)? Ela serve a qualquer cenário.
 4. Você consegue exportar um extrato do app do Nubank? Um arquivo de exemplo, com os dados pessoais apagados, mostra o formato real.
 
 ## Fora de escopo nesta fase
