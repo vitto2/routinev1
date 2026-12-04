@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = process.argv[2] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco"];
+const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco", "0009_banco_desconexao"];
 
 let pgcrypto = null;
 try {
@@ -442,6 +442,88 @@ await check("apagar o lançamento devolve a transação para revisar (trigger)",
   await as(A, () => q(`delete from finance_entries where id = $1`, [entryA]));
   const { rows } = await q(`select status, entry_id from bank_transactions where id = $1`, [s.bankTx]);
   return rows[0].status === "new" && rows[0].entry_id === null;
+});
+
+// ---------------------------------------------------------------- 4d. banco: desconectar (migração 0009)
+console.log("\n[4d] Banco: desconectar mantém o que já foi lançado");
+const entryImp = (
+  await as(A, () =>
+    q(
+      `insert into finance_entries (user_id, kind, description, amount_cents, category, payment_method, occurred_on)
+       values ($1, 'expense', 'Padaria', 800, 'food', 'pix', '2026-11-22') returning id`,
+      [A],
+    ),
+  )
+).rows[0].id;
+await as(A, async () => {
+  await q(
+    `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method, status, entry_id)
+     values ($1, $2, 'tx-A-imp', 'checking', 'expense', 800, '2026-11-22', 'Padaria', 'food', 'pix', 'imported', $3)`,
+    [A, s.bankConn, entryImp],
+  );
+  await q(
+    `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method, status, ignored_reason)
+     values ($1, $2, 'tx-A-ign', 'checking', 'expense', 500, '2026-11-22', 'Ignorada', 'other', 'pix', 'ignored', 'manual')`,
+    [A, s.bankConn],
+  );
+});
+await as(B, () =>
+  q(
+    `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method)
+     values ($1, $2, 'tx-B-1', 'checking', 'expense', 300, '2026-11-22', 'Café', 'food', 'pix')`,
+    [B, s.bankConnB],
+  ),
+);
+await check("desconectar apaga as pendentes e as ignoradas, e guarda o que já foi lançado", async () => {
+  await as(A, () => q(`delete from bank_connections where id = $1`, [s.bankConn]));
+  const { rows } = await q(`select external_id, status, connection_id from bank_transactions where user_id = $1`, [A]);
+  return rows.length === 1 && rows[0].external_id === "tx-A-imp" && rows[0].status === "imported" && rows[0].connection_id === null;
+});
+await check("desconectar a conta de A não mexe nas pendentes de B", async () => {
+  const { rows } = await q(
+    `select count(*)::int as n from bank_transactions where user_id = $1 and external_id = 'tx-B-1' and connection_id = $2`,
+    [B, s.bankConnB],
+  );
+  return rows[0].n === 1;
+});
+await check("o dono enxerga e edita a transação guardada, mesmo sem conexão", async () => {
+  const { rows } = await as(A, () =>
+    q(`update bank_transactions set category = 'food' where user_id = $1 and external_id = 'tx-A-imp' returning id`, [A]),
+  );
+  return rows.length === 1;
+});
+await check("B não enxerga a transação guardada de A", async () => {
+  const { rows } = await as(B, () => q(`select id from bank_transactions where external_id = 'tx-A-imp'`));
+  return rows.length === 0;
+});
+await expectError("transação sem conexão só existe depois de lançada ou vinculada", /check constraint/i, () =>
+  as(A, () =>
+    q(
+      `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method)
+       values ($1, null, 'tx-A-orfa', 'checking', 'expense', 100, '2026-11-22', 'Solta', 'other', 'pix')`,
+      [A],
+    ),
+  ),
+);
+await check("reconectar a mesma conta não reimporta o que já foi lançado", async () => {
+  const conn2 = await as(A, () =>
+    q(`insert into bank_connections (user_id, item_id) values ($1, 'a1b2c3d4-0000-0000-0000-00000000000a') returning id`, [A]),
+  );
+  const { rows } = await as(A, () =>
+    q(
+      `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method)
+       values ($1, $2, 'tx-A-imp', 'checking', 'expense', 800, '2026-11-22', 'Padaria', 'food', 'pix')
+       on conflict (user_id, external_id) do nothing returning id`,
+      [A, conn2.rows[0].id],
+    ),
+  );
+  const total = await q(`select count(*)::int as n from bank_transactions where user_id = $1 and external_id = 'tx-A-imp'`, [A]);
+  return rows.length === 0 && total.rows[0].n === 1;
+});
+await check("apagar o lançamento de uma transação guardada tira a transação de vez", async () => {
+  await as(A, () => q(`delete from finance_entries where id = $1`, [entryImp]));
+  const { rows } = await q(`select count(*)::int as n from bank_transactions where user_id = $1 and external_id = 'tx-A-imp'`, [A]);
+  return rows[0].n === 0;
 });
 
 await check("apagar usuário remove perfil e todos os dados dele (cascade)", async () => {

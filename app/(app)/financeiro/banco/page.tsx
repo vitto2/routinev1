@@ -85,8 +85,8 @@ export default async function BancoPage() {
           <li>Entram só as transações que o banco já lançou. As pendentes aparecem depois, quando liquidam.</li>
           <li>Nada vira lançamento sem a sua confirmação, na tela Revisar.</li>
           <li>Pagamentos de fatura ficam ignorados, porque as compras do cartão já entram.</li>
-          <li>Parcelas aparecem na descrição, mas o app não cria as parcelas futuras.</li>
-          <li>Desconectar apaga só as transações que não viraram lançamento. Os lançamentos confirmados continuam.</li>
+          <li>Quando o banco informa a parcela, ela aparece na observação do lançamento. O app não cria as parcelas futuras.</li>
+          <li>Desconectar apaga as transações pendentes e as ignoradas. As que já viraram lançamento continuam guardadas, então não voltam à revisão se você reconectar a conta.</li>
         </ul>
       </section>
 

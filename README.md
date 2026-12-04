@@ -34,12 +34,13 @@ Supabase (Postgres, Auth, RLS) · Vercel.
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
    `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`,
-   `0006_financeiro.sql`, `0007_contas_pendentes.sql`, `0008_banco.sql`.
+   `0006_financeiro.sql`, `0007_contas_pendentes.sql`, `0008_banco.sql`, `0009_banco_desconexao.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
    Sem a `0003`, o onboarding não aparece. Os avisos pelo iPhone não precisam de migration.
    Sem a `0006`, a aba Financeiro mostra um aviso e o restante do app segue normal.
    Sem a `0007`, o cartão de contas pendentes mostra um aviso e o restante do Financeiro segue normal.
    Sem a `0008`, o cartão Banco e as telas Banco e Revisar mostram um aviso; o restante do Financeiro segue normal.
+   Sem a `0009`, desconectar a conta ainda apaga também as transações já lançadas, como na versão anterior.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 

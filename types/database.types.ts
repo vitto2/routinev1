@@ -350,7 +350,7 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          connection_id: string;
+          connection_id: string | null;
           external_id: string;
           account_kind: BankAccountKind;
           kind: FinanceKind;
@@ -369,7 +369,7 @@ export interface Database {
         Insert: {
           id?: string;
           user_id: string;
-          connection_id: string;
+          connection_id?: string | null;
           external_id: string;
           account_kind: BankAccountKind;
           kind: FinanceKind;

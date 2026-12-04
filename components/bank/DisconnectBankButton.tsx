@@ -8,7 +8,7 @@ import { settle } from "@/components/bank/settle";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-/** Desconectar pede confirmação: apaga as transações do banco que ainda não viraram lançamento. */
+/** Desconectar pede confirmação. Apaga as pendentes e as ignoradas; as já lançadas ou vinculadas ficam guardadas. */
 export function DisconnectBankButton({ connectionId }: { connectionId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export function DisconnectBankButton({ connectionId }: { connectionId: string })
         open={open}
         onOpenChange={setOpen}
         title="Desconectar a conta?"
-        description="As transações pendentes e as ignoradas saem da revisão. Os lançamentos que você já confirmou continuam no Financeiro."
+        description="As pendentes e as ignoradas saem da revisão. Os lançamentos continuam no Financeiro, e as transações que já viraram lançamento não voltam à revisão se você reconectar a conta."
         confirmLabel="Desconectar"
         destructive
         pending={pending}

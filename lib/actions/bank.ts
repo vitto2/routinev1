@@ -154,7 +154,7 @@ export async function syncBank(connectionId: string): Promise<BankResult<{ newCo
   });
 }
 
-/** Desconecta: apaga as transações pendentes e ignoradas da conexão. Os lançamentos confirmados continuam. */
+/** Desconecta. O banco apaga as pendentes e as ignoradas (trigger da 0009); as já lançadas ou vinculadas ficam guardadas, sem conexão. */
 export async function disconnectBank(connectionId: string): Promise<BankResult> {
   return run(async () => {
     const id = z.uuid().parse(connectionId);

@@ -78,7 +78,7 @@ Enviar ao suporte ou ao comercial:
 - Chaves do agregador só em variáveis de ambiente do servidor. Nunca no navegador nem no repositório.
 - Não armazenamos a senha bancária. No caminho pessoal, a autorização acontece no Meu Pluggy. Guardamos só o identificador da conexão.
 - RLS em todas as tabelas novas, com testes entre usuários no `check:db`, como já fizemos com as contas.
-- Desconectar apaga o vínculo e as transações importadas. Excluir a conta apaga tudo (cascata).
+- Desconectar apaga o vínculo, as transações pendentes e as ignoradas. As já lançadas ou vinculadas ficam guardadas, sem conexão, para não duplicar se a conta for conectada de novo (migração 0009). Excluir o usuário apaga tudo (cascata).
 - LGPD: dado financeiro é sensível. Se o app for só seu, o risco fica com você. Se outras pessoas usarem, o plano gratuito não vale: é preciso plano pago e contrato com o agregador como operador, além de política de privacidade e consentimento explícito.
 - Se houver webhooks, validar a assinatura antes de processar.
 
@@ -146,6 +146,6 @@ Mudanças em relação ao plano acima, decididas na implementação:
 - **Sinal dos valores** (confirmar na primeira sincronização real): em cartão, positivo é compra e negativo é pagamento ou estorno (ignorado). Em conta, negativo é saída.
 - **Pagamento de fatura** saindo da conta corrente fica ignorado, porque as compras do cartão já entram.
 - **Caixinhas e poupança** (contas BANK) também entram. Transferências para elas aparecem como saídas; use "Sempre ignorar" para a descrição.
-- **Parcelas** aparecem na descrição. O app não cria as parcelas futuras.
-- **Desconectar** apaga as transações que não viraram lançamento. Os lançamentos confirmados continuam.
-- **Migração:** `supabase/migrations/0008_banco.sql`. Variáveis: `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`, só na Vercel.
+- **Parcelas:** quando o banco informa a parcela, ela aparece na observação do lançamento. O app não cria as parcelas futuras.
+- **Desconectar** apaga as pendentes e as ignoradas. As já lançadas ou vinculadas ficam guardadas sem conexão, então não voltam à revisão ao reconectar (migração 0009).
+- **Migrações:** `supabase/migrations/0008_banco.sql` e `supabase/migrations/0009_banco_desconexao.sql`. Variáveis: `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`, só na Vercel.
