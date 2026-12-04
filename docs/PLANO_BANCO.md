@@ -1,6 +1,6 @@
 # Plano: importar automaticamente as contas do Nubank
 
-Status: planejamento. Nada foi implementado. Fatos lidos em 3/12/2026 na documentação pública da Pluggy; o que falta confirmar está em "Fatos" e em "Perguntas para a Pluggy".
+Status: implementado na v1 (ver "Como ficou na v1" no fim). Fatos lidos em 3/12/2026 na documentação pública da Pluggy; o que falta confirmar está em "Fatos" e em "Perguntas para a Pluggy".
 
 ## Resposta curta
 
@@ -133,3 +133,19 @@ Não confirmado:
 ## Fora de escopo nesta fase
 
 Investimentos, outros bancos, saldo em tempo real e previsão de caixa a partir do extrato.
+
+## Como ficou na v1 (implementado)
+
+Mudanças em relação ao plano acima, decididas na implementação:
+
+- **Só transações liquidadas (POSTED) entram.** As pendentes ficam de fora até liquidarem. A documentação ainda não confirma se o identificador muda nesse momento, então não arriscamos duplicar.
+- **Nada vira lançamento sem confirmação.** Em Financeiro > Revisar: Lançar (com a sugestão), Ajustar (categoria e forma de pagamento), Vincular a um lançamento que já existe, Ignorar, ou Sempre ignorar (regra pela descrição).
+- **Categoria sugerida pelo app**, por palavras-chave. A categoria do Pluggy exige o plano Pro, então não é usada.
+- **Uma conexão por usuário.** O ID da conexão é colado em Financeiro > Banco. Onde o Pluggy mostra esse ID ainda não está confirmado na documentação.
+- **Sincronização manual**, e automática ao abrir a revisão quando a última passou de 12 h. Sem cron e sem chave de service role.
+- **Sinal dos valores** (confirmar na primeira sincronização real): em cartão, positivo é compra e negativo é pagamento ou estorno (ignorado). Em conta, negativo é saída.
+- **Pagamento de fatura** saindo da conta corrente fica ignorado, porque as compras do cartão já entram.
+- **Caixinhas e poupança** (contas BANK) também entram. Transferências para elas aparecem como saídas; use "Sempre ignorar" para a descrição.
+- **Parcelas** aparecem na descrição. O app não cria as parcelas futuras.
+- **Desconectar** apaga as transações que não viraram lançamento. Os lançamentos confirmados continuam.
+- **Migração:** `supabase/migrations/0008_banco.sql`. Variáveis: `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`, só na Vercel.

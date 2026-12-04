@@ -15,6 +15,9 @@ export type FinanceKind = "income" | "expense";
 export type FinancePaymentMethod = "pix" | "credit" | "debit" | "cash" | "boleto" | "transfer" | "other";
 export type BillKind = "monthly" | "once";
 export type RoutinePeriod = "morning" | "afternoon" | "evening" | "custom";
+export type BankAccountKind = "checking" | "credit";
+export type BankTransactionStatus = "new" | "linked" | "imported" | "ignored";
+export type BankIgnoredReason = "card_payment" | "card_credit" | "rule" | "manual";
 
 export interface Database {
   public: {
@@ -311,6 +314,94 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["finance_bill_payments"]["Insert"]>;
+        Relationships: [];
+      };
+      bank_connections: {
+        Row: {
+          id: string;
+          user_id: string;
+          provider: string;
+          institution: string;
+          item_id: string;
+          item_status: string | null;
+          last_error: string | null;
+          consent_expires_at: string | null;
+          last_synced_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          provider?: string;
+          institution?: string;
+          item_id: string;
+          item_status?: string | null;
+          last_error?: string | null;
+          consent_expires_at?: string | null;
+          last_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["bank_connections"]["Insert"]>;
+        Relationships: [];
+      };
+      bank_transactions: {
+        Row: {
+          id: string;
+          user_id: string;
+          connection_id: string;
+          external_id: string;
+          account_kind: BankAccountKind;
+          kind: FinanceKind;
+          amount_cents: number;
+          occurred_on: string;
+          description: string;
+          category: string;
+          payment_method: FinancePaymentMethod;
+          installment_label: string | null;
+          status: BankTransactionStatus;
+          ignored_reason: BankIgnoredReason | null;
+          entry_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          connection_id: string;
+          external_id: string;
+          account_kind: BankAccountKind;
+          kind: FinanceKind;
+          amount_cents: number;
+          occurred_on: string;
+          description: string;
+          category: string;
+          payment_method: FinancePaymentMethod;
+          installment_label?: string | null;
+          status?: BankTransactionStatus;
+          ignored_reason?: BankIgnoredReason | null;
+          entry_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["bank_transactions"]["Insert"]>;
+        Relationships: [];
+      };
+      bank_rules: {
+        Row: {
+          id: string;
+          user_id: string;
+          match_text: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          match_text: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["bank_rules"]["Insert"]>;
         Relationships: [];
       };
       routines: {

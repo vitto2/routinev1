@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = process.argv[2] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes"];
+const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco"];
 
 let pgcrypto = null;
 try {
@@ -108,7 +108,9 @@ await db.exec(`
   grant execute on all functions in schema auth to anon, authenticated, service_role;
 `);
 
-const TABLES = ["profiles", "pillars", "habits", "habit_schedules", "habit_logs", "tasks", "routines", "push_subscriptions"];
+const TABLES = ["profiles", "pillars", "habits", "habit_schedules", "habit_logs", "tasks", "routines", "push_subscriptions", "bank_connections", "bank_transactions", "bank_rules"];
+// tipos conferidos com o schema real na seção 5 (as tabelas de finanças têm RLS testada na seção 4b)
+const TYPED_TABLES = [...TABLES, "finance_entries", "finance_bills", "finance_bill_payments"];
 
 await check("RLS ligado em todas as tabelas do app", async () => {
   const { rows } = await q(
@@ -195,6 +197,21 @@ await as(A, async () => {
   await q(`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://push.example/abc', 'k', 'a')`, [A]);
 });
 ok("A consegue criar pilar, rotina, hábito (com campos V2), agenda, registro, tarefa e assinatura");
+
+// banco: conexão, uma transação e uma regra de A (usados pelo teste de isolamento abaixo)
+await as(A, async () => {
+  s.bankConn = (
+    await q(`insert into bank_connections (user_id, item_id, institution) values ($1, 'a1b2c3d4-0000-0000-0000-00000000000a', 'Nubank') returning id`, [A])
+  ).rows[0].id;
+  s.bankTx = (
+    await q(
+      `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method)
+       values ($1, $2, 'tx-A-1', 'checking', 'expense', 1200, '2026-11-20', 'Mercado', 'food', 'pix') returning id`,
+      [A, s.bankConn],
+    )
+  ).rows[0].id;
+  await q(`insert into bank_rules (user_id, match_text) values ($1, 'caixinha')`, [A]);
+});
 
 for (const t of TABLES) {
   await check(`B não enxerga linhas de A em ${t}`, async () => {
@@ -353,9 +370,83 @@ await expectError("B não pode pagar a conta de A com uma saída própria", /row
   }),
 );
 
+// ---------------------------------------------------------------- 4c. banco (migração 0008)
+console.log("\n[4c] Banco: conexões e transações importadas");
+s.bankConnB = await as(B, async () =>
+  (await q(`insert into bank_connections (user_id, item_id) values ($1, 'b1b2c3d4-0000-0000-0000-00000000000b') returning id`, [B])).rows[0].id,
+);
+await expectError("item do Pluggy com ID curto é rejeitado", /check constraint/i, () =>
+  as(A, () => q(`insert into bank_connections (user_id, item_id) values ($1, 'curto')`, [A])),
+);
+await expectError("a mesma conexão não entra duas vezes para o mesmo usuário", /unique|duplicate/i, () =>
+  as(A, () => q(`insert into bank_connections (user_id, item_id) values ($1, 'a1b2c3d4-0000-0000-0000-00000000000a')`, [A])),
+);
+await expectError("transação não aceita conexão de outro usuário", /row-level security/i, () =>
+  as(A, () =>
+    q(
+      `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method)
+       values ($1, $2, 'tx-X', 'checking', 'expense', 100, '2026-11-20', 'x', 'food', 'pix')`,
+      [A, s.bankConnB],
+    ),
+  ),
+);
+await expectError("a mesma transação do banco não entra duas vezes para o mesmo usuário", /unique|duplicate/i, () =>
+  as(A, () =>
+    q(
+      `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method)
+       values ($1, $2, 'tx-A-1', 'checking', 'expense', 999, '2026-11-21', 'Outra', 'food', 'pix')`,
+      [A, s.bankConn],
+    ),
+  ),
+);
+await expectError("motivo de ignorar inválido é rejeitado", /check constraint/i, () =>
+  as(A, () => q(`update bank_transactions set status = 'ignored', ignored_reason = 'foo' where id = $1`, [s.bankTx])),
+);
+await expectError("a mesma regra não entra duas vezes para o mesmo usuário", /unique|duplicate/i, () =>
+  as(A, () => q(`insert into bank_rules (user_id, match_text) values ($1, 'caixinha')`, [A])),
+);
+const entryB = await as(B, () =>
+  q(
+    `insert into finance_entries (user_id, kind, description, amount_cents, category, payment_method, occurred_on)
+     values ($1, 'expense', 'Mercado B', 1200, 'food', 'pix', '2026-11-20') returning id`,
+    [B],
+  ),
+);
+await expectError("transação não se liga a lançamento de outro usuário", /row-level security/i, () =>
+  as(A, () => q(`update bank_transactions set status = 'linked', entry_id = $2 where id = $1`, [s.bankTx, entryB.rows[0].id])),
+);
+const entryA = (
+  await as(A, () =>
+    q(
+      `insert into finance_entries (user_id, kind, description, amount_cents, category, payment_method, occurred_on)
+       values ($1, 'expense', 'Mercado', 1200, 'food', 'pix', '2026-11-20') returning id`,
+      [A],
+    ),
+  )
+).rows[0].id;
+await check("ligar a transação a um lançamento próprio funciona", async () => {
+  await as(A, () => q(`update bank_transactions set status = 'linked', entry_id = $2 where id = $1`, [s.bankTx, entryA]));
+  const { rows } = await q(`select status, entry_id from bank_transactions where id = $1`, [s.bankTx]);
+  return rows[0].status === "linked" && rows[0].entry_id === entryA;
+});
+await expectError("um lançamento não fica ligado a duas transações", /unique|duplicate/i, () =>
+  as(A, () =>
+    q(
+      `insert into bank_transactions (user_id, connection_id, external_id, account_kind, kind, amount_cents, occurred_on, description, category, payment_method, entry_id)
+       values ($1, $2, 'tx-A-2', 'checking', 'expense', 1200, '2026-11-20', 'Mercado 2', 'food', 'pix', $3)`,
+      [A, s.bankConn, entryA],
+    ),
+  ),
+);
+await check("apagar o lançamento devolve a transação para revisar (trigger)", async () => {
+  await as(A, () => q(`delete from finance_entries where id = $1`, [entryA]));
+  const { rows } = await q(`select status, entry_id from bank_transactions where id = $1`, [s.bankTx]);
+  return rows[0].status === "new" && rows[0].entry_id === null;
+});
+
 await check("apagar usuário remove perfil e todos os dados dele (cascade)", async () => {
   await q(`delete from auth.users where id = $1`, [A]);
-  for (const t of ["profiles", "pillars", "habits", "habit_logs", "tasks"]) {
+  for (const t of ["profiles", "pillars", "habits", "habit_logs", "tasks", "bank_connections", "bank_transactions", "bank_rules"]) {
     const col = t === "profiles" ? "id" : "user_id";
     const { rows } = await q(`select count(*)::int as n from ${t} where ${col} = $1`, [A]);
     if (rows[0].n !== 0) throw new Error(`sobrou linha em ${t}`);
@@ -413,7 +504,7 @@ const baseKind = (t) => {
   return "string"; // string ou union de literais (HabitType etc.)
 };
 
-for (const table of TABLES) {
+for (const table of TYPED_TABLES) {
   const { rows } = await q(
     `select column_name, udt_name, is_nullable, column_default
        from information_schema.columns where table_schema = 'public' and table_name = $1 order by ordinal_position`,

@@ -4,6 +4,9 @@ import { requireUser } from "@/lib/auth";
 import { getOrCreateProfile } from "@/lib/data/profile";
 import { financeReady, getFinanceEntries } from "@/lib/data/finance";
 import { billsReady, getActiveBills, getBillPayments } from "@/lib/data/bills";
+import { bankReady, countBankReview, getBankConnections } from "@/lib/data/bank";
+import { timeAgoLabel } from "@/lib/bank/status";
+import { BankCard } from "@/components/bank/BankCard";
 import { addMonths, isValidMonth, monthOf, todayISO } from "@/lib/dates";
 import { monthInsights, monthSummary, openDebts, upcomingExpenses } from "@/lib/finance/summary";
 import { overdueInsight, pendingBills, pendingCentsByMonth, pendingInMonth } from "@/lib/finance/bills";
@@ -66,6 +69,11 @@ export default async function FinanceiroPage({
     billsOk ? getBillPayments(supabase) : Promise.resolve([]),
   ]);
 
+  const bankOk = await bankReady(supabase);
+  const bankConnections = bankOk ? await getBankConnections(supabase) : [];
+  const bankConnection = bankConnections[0] ?? null;
+  const bankPending = bankOk ? await countBankReview(supabase) : 0;
+
   const summary = monthSummary(entries, month);
   const previous = monthSummary(entries, addMonths(month, -1));
   const pendingProjection = pendingCentsByMonth(bills, payments, month, 6);
@@ -101,6 +109,16 @@ export default async function FinanceiroPage({
       />
 
       <PendingBillsCard ready={billsOk} hasBills={bills.length > 0} items={pending} today={today} />
+
+      <BankCard
+        ready={bankOk}
+        connection={
+          bankConnection
+            ? { institution: bankConnection.institution, lastSync: timeAgoLabel(bankConnection.last_synced_at) }
+            : null
+        }
+        pending={bankPending}
+      />
 
       <MonthSwitch month={month} hrefFor={(target) => hrefFor(target)} />
 

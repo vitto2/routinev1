@@ -34,11 +34,12 @@ Supabase (Postgres, Auth, RLS) · Vercel.
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
    `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`,
-   `0006_financeiro.sql`, `0007_contas_pendentes.sql`.
+   `0006_financeiro.sql`, `0007_contas_pendentes.sql`, `0008_banco.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
    Sem a `0003`, o onboarding não aparece. Os avisos pelo iPhone não precisam de migration.
    Sem a `0006`, a aba Financeiro mostra um aviso e o restante do app segue normal.
    Sem a `0007`, o cartão de contas pendentes mostra um aviso e o restante do Financeiro segue normal.
+   Sem a `0008`, o cartão Banco e as telas Banco e Revisar mostram um aviso; o restante do Financeiro segue normal.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 
@@ -60,6 +61,8 @@ Passo a passo ilustrado do Supabase: `docs/TUTORIAL_SUPABASE.pdf`.
 | `ATALHO_SEGREDO` | só Vercel | para os avisos pelo iPhone | assina os links pessoais (32+ caracteres) |
 | `SUPABASE_SERVICE_ROLE_KEY` | só Vercel | para os avisos pelo iPhone | o atalho lê as pendências de cada usuário; **ignora RLS, nunca commitar** |
 | `NEXT_PUBLIC_GOOGLE_AUTH` | Vercel | para Google | `true` mostra o botão do Google |
+| `PLUGGY_CLIENT_ID` | só Vercel | para importar o Nubank | credencial do Meu Pluggy (Financeiro > Banco) |
+| `PLUGGY_CLIENT_SECRET` | só Vercel | para importar o Nubank | segredo do Meu Pluggy; **vale 180 dias e nunca vai para o navegador**; depois de trocar, faça um novo deploy |
 
 Variáveis `NEXT_PUBLIC_*` entram no build: depois de mudar, faça um novo deploy.
 
