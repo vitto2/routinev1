@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createPluggyClient, describePluggyError, PluggyError, type PluggyFetch } from "@/lib/bank/pluggy";
+import { createPluggyClient, describePluggyError, itemBelongsTo, PluggyError, type PluggyFetch } from "@/lib/bank/pluggy";
 import { bankItemSchema } from "@/lib/validation/bank";
 
 const ROOT = "https://api.pluggy.ai";
@@ -132,8 +132,64 @@ describe("cliente do Pluggy", () => {
     );
   });
 
+  it("cria o token do widget com o ID do usuário e devolve só o accessToken", async () => {
+    const { send, calls } = fakeFetch((call) => {
+      if (call.url.endsWith("/auth")) return { status: 200, body: { apiKey: "CHAVE" } };
+      if (call.url === `${ROOT}/connect_token`) return { status: 200, body: { accessToken: "TOKEN-WIDGET" } };
+      return { status: 500, body: { message: `rota inesperada: ${call.url}` } };
+    });
+    const client = createPluggyClient({ credentials, fetch: send, now: () => 0 });
+    const token = await client.createConnectToken({ clientUserId: "usuario-1" });
+
+    assert.equal(token, "TOKEN-WIDGET");
+    const post = calls.find((call) => call.url === `${ROOT}/connect_token`);
+    assert.equal(post?.method, "POST");
+    assert.equal(post?.headers["X-API-KEY"], "CHAVE");
+    assert.equal(post?.headers["content-type"], "application/json");
+    assert.deepEqual(JSON.parse(post?.body ?? "{}"), { options: { clientUserId: "usuario-1" } });
+  });
+
+  it("renova a chave e repete o POST do token quando a resposta é 401", async () => {
+    let authCount = 0;
+    const { send, calls } = fakeFetch((call) => {
+      if (call.url.endsWith("/auth")) {
+        authCount++;
+        return { status: 200, body: { apiKey: `CHAVE-${authCount}` } };
+      }
+      if (call.headers["X-API-KEY"] === "CHAVE-1") return { status: 401, body: { message: "expirada" } };
+      return { status: 200, body: { accessToken: "TOKEN-NOVO" } };
+    });
+    const client = createPluggyClient({ credentials, fetch: send, now: () => 0 });
+    assert.equal(await client.createConnectToken({ clientUserId: "usuario-1" }), "TOKEN-NOVO");
+    assert.equal(authCount, 2);
+    assert.equal(calls.filter((call) => call.url === `${ROOT}/connect_token`).length, 2);
+  });
+
+  it("guarda o ID do usuário que criou o item, para conferir o dono ao conectar", async () => {
+    const { send } = fakeFetch((call) =>
+      call.url.endsWith("/auth")
+        ? { status: 200, body: { apiKey: "K" } }
+        : { status: 200, body: { id: "item", status: "UPDATED", clientUserId: "usuario-1" } },
+    );
+    const client = createPluggyClient({ credentials, fetch: send, now: () => 0 });
+    const item = await client.getItem("item");
+    assert.equal(item.clientUserId, "usuario-1");
+  });
+
   it("falha sem resposta do Pluggy vira mensagem genérica", () => {
     assert.match(describePluggyError(new Error("boom")), /Não foi possível sincronizar/);
+  });
+});
+
+describe("dono da conexão", () => {
+  it("aceita item do próprio usuário e item sem ID de usuário (criado fora do app)", () => {
+    assert.equal(itemBelongsTo({ clientUserId: "usuario-1" }, "usuario-1"), true);
+    assert.equal(itemBelongsTo({ clientUserId: null }, "usuario-1"), true);
+    assert.equal(itemBelongsTo({}, "usuario-1"), true);
+  });
+
+  it("recusa item criado para outro usuário", () => {
+    assert.equal(itemBelongsTo({ clientUserId: "usuario-2" }, "usuario-1"), false);
   });
 });
 

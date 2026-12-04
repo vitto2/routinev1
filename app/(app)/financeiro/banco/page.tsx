@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { FinanceUnavailable } from "@/components/finance/FinanceUnavailable";
 import { ConnectBankForm } from "@/components/bank/ConnectBankForm";
 import { DisconnectBankButton } from "@/components/bank/DisconnectBankButton";
+import { PluggyConnectButton } from "@/components/bank/PluggyConnectButton";
 import { RulesList } from "@/components/bank/RulesList";
 import { SyncButton } from "@/components/bank/SyncControls";
 import { buttonVariants } from "@/components/ui/button";
@@ -73,9 +74,23 @@ export default async function BancoPage() {
         <Panel
           icon={Landmark}
           title="Conectar conta"
-          description="Cole aqui o ID da conexão do Nubank que o Pluggy mostra para a sua conta."
+          description="Escolha o Nubank no widget do Pluggy e autorize. A senha é digitada lá, não neste app."
         >
-          <ConnectBankForm />
+          {credentialsOk ? <PluggyConnectButton /> : null}
+          <details className="group">
+            <summary
+              className={buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                className: "cursor-pointer list-none text-muted-foreground [&::-webkit-details-marker]:hidden",
+              })}
+            >
+              Não abriu o widget? Colar o ID da conexão
+            </summary>
+            <div className="mt-3">
+              <ConnectBankForm />
+            </div>
+          </details>
         </Panel>
       )}
 

@@ -141,7 +141,7 @@ Mudanças em relação ao plano acima, decididas na implementação:
 - **Só transações liquidadas (POSTED) entram.** As pendentes ficam de fora até liquidarem. A documentação ainda não confirma se o identificador muda nesse momento, então não arriscamos duplicar.
 - **Nada vira lançamento sem confirmação.** Em Financeiro > Revisar: Lançar (com a sugestão), Ajustar (categoria e forma de pagamento), Vincular a um lançamento que já existe, Ignorar, ou Sempre ignorar (regra pela descrição).
 - **Categoria sugerida pelo app**, por palavras-chave. A categoria do Pluggy exige o plano Pro, então não é usada.
-- **Uma conexão por usuário.** O ID da conexão é colado em Financeiro > Banco. Onde o Pluggy mostra esse ID ainda não está confirmado na documentação.
+- **Uma conexão por usuário.** Em Financeiro > Banco, Conectar pelo Pluggy abre o widget do Pluggy (pacote `react-pluggy-connect`), que devolve o ID da conexão sem colar nada. O token do widget é criado no servidor, com o ID do usuário, e o `connectBank` só grava o item se ele for desse usuário ou não tiver ID de usuário (item criado no painel do Meu Pluggy). Colar o ID continua como plano B, recolhido na mesma tela, para quando o widget não abrir.
 - **Sincronização manual**, e automática ao abrir a revisão quando a última passou de 12 h. Sem cron e sem chave de service role.
 - **Sinal dos valores** (confirmar na primeira sincronização real): em cartão, positivo é compra e negativo é pagamento ou estorno (ignorado). Em conta, negativo é saída.
 - **Pagamento de fatura** saindo da conta corrente fica ignorado, porque as compras do cartão já entram.

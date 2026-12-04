@@ -28,12 +28,15 @@ export class PluggyError extends Error {
 
 const authSchema = z.object({ apiKey: z.string().min(1) });
 
+const connectTokenSchema = z.object({ accessToken: z.string().min(1) });
+
 const itemSchema = z.object({
   id: z.string(),
   status: z.string(),
   executionStatus: z.string().nullish(),
   lastUpdatedAt: z.string().nullish(),
   consentExpiresAt: z.string().nullish(),
+  clientUserId: z.string().nullish(),
 });
 
 const accountSchema = z.object({
@@ -70,6 +73,12 @@ const transactionsPageSchema = z.object({
 export type PluggyItem = z.infer<typeof itemSchema>;
 export type PluggyAccount = z.infer<typeof accountSchema>;
 export type PluggyTransactionRaw = z.infer<typeof transactionSchema>;
+
+function requestInit(init: { method: "GET" | "POST"; body?: string }, key: string): RequestInit {
+  const headers: Record<string, string> = { "X-API-KEY": key };
+  if (init.body !== undefined) headers["content-type"] = "application/json";
+  return { method: init.method, headers, body: init.body };
+}
 
 export function createPluggyClient(options: {
   credentials: PluggyCredentials;
@@ -109,16 +118,28 @@ export function createPluggyClient(options: {
     return value;
   }
 
-  async function get(path: string): Promise<unknown> {
+  /**
+   * Chamada autenticada. Se a chave de acesso tiver vencido antes do previsto (401), renova uma vez e tenta de novo.
+   * Repetir um POST de token não cria nada no Pluggy, então a nova tentativa é segura.
+   */
+  async function authorized(path: string, init: { method: "GET" | "POST"; body?: string }): Promise<unknown> {
     const first = await apiKey();
     try {
-      return await call(path, { method: "GET", headers: { "X-API-KEY": first } });
+      return await call(path, requestInit(init, first));
     } catch (error) {
-      // a chave de acesso pode ter vencido antes do previsto: renova uma vez e tenta de novo
       if (!(error instanceof PluggyError) || error.status !== 401) throw error;
-      const fresh = await apiKey(true);
-      return call(path, { method: "GET", headers: { "X-API-KEY": fresh } });
+      return call(path, requestInit(init, await apiKey(true)));
     }
+  }
+
+  async function get(path: string): Promise<unknown> {
+    return authorized(path, { method: "GET" });
+  }
+
+  /** Token para abrir o widget do Pluggy. O token tem acesso restrito: serve para conectar uma conta, nada além disso. */
+  async function createConnectToken(options: { clientUserId: string }): Promise<string> {
+    const body = await authorized("/connect_token", { method: "POST", body: JSON.stringify({ options }) });
+    return connectTokenSchema.parse(body).accessToken;
   }
 
   async function getItem(itemId: string): Promise<PluggyItem> {
@@ -152,7 +173,15 @@ export function createPluggyClient(options: {
     return transactions;
   }
 
-  return { getItem, listAccounts, listTransactions };
+  return { getItem, listAccounts, listTransactions, createConnectToken };
+}
+
+/**
+ * Confere se a conexão pode ser ligada a este usuário. O widget deste app envia o ID do usuário ao criar o item;
+ * item sem ID (criado fora do app) continua aceito pelo caminho de colar o ID.
+ */
+export function itemBelongsTo(item: Pick<PluggyItem, "clientUserId">, userId: string): boolean {
+  return !item.clientUserId || item.clientUserId === userId;
 }
 
 /** Mensagem curta, em português, para mostrar na tela. Nunca mostra credenciais. */

@@ -6,7 +6,7 @@ import { ZodError, z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { readPluggyCredentials } from "@/lib/bank/config";
 import { normalizeText } from "@/lib/bank/normalize";
-import { createPluggyClient, describePluggyError, type PluggyCredentials } from "@/lib/bank/pluggy";
+import { createPluggyClient, describePluggyError, itemBelongsTo, type PluggyCredentials } from "@/lib/bank/pluggy";
 import { matchesAnyRule } from "@/lib/bank/reconcile";
 import { blockingItemProblem } from "@/lib/bank/status";
 import { syncBankConnection } from "@/lib/bank/sync";
@@ -58,6 +58,21 @@ async function fetchItem(credentials: PluggyCredentials, itemId: string) {
   }
 }
 
+async function connectTokenFor(credentials: PluggyCredentials, userId: string): Promise<string> {
+  try {
+    return await createPluggyClient({ credentials }).createConnectToken({ clientUserId: userId });
+  } catch (error) {
+    return userError(describePluggyError(error));
+  }
+}
+
+/** O app guarda uma conexão só. Para trocar, desconecte a atual antes. */
+async function assertNoConnection(supabase: Supabase): Promise<void> {
+  const { data: existing, error } = await supabase.from("bank_connections").select("id").limit(1).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (existing) userError("Já existe uma conexão. Desconecte a atual antes de conectar outra.");
+}
+
 async function loadConnection(supabase: Supabase, id: string) {
   const { data, error } = await supabase
     .from("bank_connections")
@@ -92,16 +107,10 @@ export async function connectBank(input: unknown): Promise<BankResult<{ message:
     const credentials = credentialsOrFail();
     const { supabase, user } = await requireUser();
     const profile = await getOrCreateProfile(supabase, user.id);
-
-    const { data: existing, error: existingError } = await supabase
-      .from("bank_connections")
-      .select("id")
-      .limit(1)
-      .maybeSingle();
-    if (existingError) throw new Error(existingError.message);
-    if (existing) userError("Já existe uma conexão. Desconecte a atual antes de conectar outra.");
+    await assertNoConnection(supabase);
 
     const item = await fetchItem(credentials, itemId);
+    if (!itemBelongsTo(item, user.id)) userError("Esta conexão pertence a outra conta do app.");
     const { data: connection, error } = await supabase
       .from("bank_connections")
       .insert({
@@ -129,6 +138,20 @@ export async function connectBank(input: unknown): Promise<BankResult<{ message:
     return {
       message: outcome.ok ? `Conta conectada. ${outcome.message}` : `Conta conectada, mas a leitura falhou. ${outcome.message}`,
     };
+  });
+}
+
+/**
+ * Cria o token que abre o widget do Pluggy. Não recebe nada do cliente: o ID do usuário vem da sessão.
+ * O ID da conexão volta pelo widget e segue pelo `connectBank`, que confere o item no Pluggy antes de gravar.
+ */
+export async function startBankConnection(): Promise<BankResult<{ connectToken: string }>> {
+  return run(async () => {
+    const credentials = credentialsOrFail();
+    const { supabase, user } = await requireUser();
+    await assertNoConnection(supabase);
+    const connectToken = await connectTokenFor(credentials, user.id);
+    return { connectToken };
   });
 }
 
