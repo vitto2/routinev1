@@ -140,7 +140,8 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ScanZoom>(1);
   const [area, setArea] = useState<ScanArea>(DEFAULT_SCAN_AREA);
-  const [videoAspect, setVideoAspect] = useState("4 / 3");
+  /** largura / altura do vídeo: a moldura tem essa proporção, então a área de leitura bate com a imagem */
+  const [videoRatio, setVideoRatio] = useState(3 / 4);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -280,7 +281,7 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
         await video.play();
         if (session !== sessionRef.current) return;
 
-        setVideoAspect(`${video.videoWidth || 4} / ${video.videoHeight || 3}`);
+        if (video.videoWidth && video.videoHeight) setVideoRatio(video.videoWidth / video.videoHeight);
         const capabilities = (track.getCapabilities?.() ?? {}) as { zoom?: { min: number; max: number } };
         zoomRangeRef.current = capabilities.zoom ? { min: capabilities.zoom.min, max: capabilities.zoom.max } : null;
         applyZoom(zoomRef.current);
@@ -419,10 +420,11 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
       <div
           ref={frameRef}
           className={cn(
-            "relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl bg-black",
+            "relative mx-auto max-w-full overflow-hidden rounded-2xl bg-black",
             phase === "error" && "hidden",
           )}
-          style={{ aspectRatio: videoAspect }}
+          // altura limitada para a lista e os botões continuarem visíveis; a largura segue a proporção do vídeo
+          style={{ aspectRatio: `${videoRatio}`, width: `min(100%, calc(30svh * ${videoRatio}))` }}
         >
           {/* playsInline e muted: sem eles o iPhone abre a câmera em tela cheia */}
           <video ref={videoRef} className="size-full object-cover" playsInline muted autoPlay />
