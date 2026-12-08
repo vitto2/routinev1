@@ -10,9 +10,11 @@ import {
   MultiFormatReader,
   RGBLuminanceSource,
 } from "@zxing/library";
-import { Camera, RefreshCw } from "lucide-react";
+import { Camera, CheckCircle2, RefreshCw, TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/form-field";
 import { Notice } from "@/components/ui/notice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -28,8 +30,11 @@ import {
   type ScanZoom,
 } from "@/lib/scanner/geometry";
 import { invertGray, rotateClockwise, toGrayscale } from "@/lib/scanner/luminance";
+import { INITIAL_READ_STATE, registerRead, type ReadState } from "@/lib/scanner/confirm";
+import { playBeep, vibrateRead } from "@/lib/scanner/feedback";
+import { captureFrame, photoFileName, savePhoto } from "@/lib/scanner/photo";
+import { variantFlags, variantOrder } from "@/lib/scanner/variants";
 import { cn } from "@/lib/utils";
-import { confirmRead, isPlausibleRead, type Candidate } from "@/lib/scanner/confirm";
 
 /**
  * Formatos que o decodificador procura: os mesmos de ACCEPTED_FORMATS (lib/scanner/confirm.ts).
@@ -52,20 +57,29 @@ const HINTS = new Map<DecodeHintType, unknown>([
   [DecodeHintType.TRY_HARDER, true],
 ]);
 
-/** Intervalo entre quadros analisados. */
-const FRAME_INTERVAL_MS = 90;
-/** Mesmo código lido de novo dentro desse intervalo não gera outro aviso (o inventário também não duplica). */
-const REPEAT_COOLDOWN_MS = 2500;
+/** Sem requestVideoFrameCallback (navegador antigo): intervalo entre tentativas. */
+const FALLBACK_FRAME_MS = 50;
+/** Quanto tempo o aviso de leitura fica na tela. */
+const FEEDBACK_MS = 4000;
+/** Duração do pisca na moldura da câmera. */
+const FLASH_MS = 450;
 const AREA_STORAGE_KEY = "routine:scan-area";
-/** Menor tamanho aceito ao arrastar os cantos (fração do quadro). */
+/** Tamanho das alças de canto da área de leitura. */
 const HANDLE_SIZE = "size-6";
 
 export type ScanResult = { text: string; format: string };
+/** "added": código novo, entrou na lista. "duplicate": o código já estava na lista. */
+export type ReadOutcome = "added" | "duplicate";
 
 type Phase = "starting" | "scanning" | "error";
 type CameraOption = { id: string; label: string };
 type ZoomRange = { min: number; max: number } | null;
 type DragMode = "move" | "nw" | "ne" | "sw" | "se";
+type Feedback = { kind: ReadOutcome; code: string };
+type VideoWithFrames = HTMLVideoElement & {
+  requestVideoFrameCallback?: (callback: () => void) => number;
+  cancelVideoFrameCallback?: (handle: number) => void;
+};
 
 /**
  * Abre a câmera traseira (ou a escolhida). Se o aparelho não tiver mais a câmera pedida pelo id,
@@ -128,18 +142,51 @@ function loadSavedArea(): ScanArea {
   return DEFAULT_SCAN_AREA;
 }
 
+/** Aviso logo abaixo da câmera: verde para código novo, âmbar para o que já estava na lista. */
+function ReadBanner({ feedback }: { feedback: Feedback | null }) {
+  if (!feedback) {
+    return (
+      <p className="flex min-h-14 items-center text-sm text-muted-foreground">
+        Aponte a área de leitura para o código.
+      </p>
+    );
+  }
+  if (feedback.kind === "added") {
+    return (
+      <div role="status" aria-live="polite" className="flex min-h-14 items-center gap-3 rounded-2xl bg-success px-4 py-3 text-success-foreground">
+        <CheckCircle2 className="size-6 shrink-0" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide">Lido e adicionado</p>
+          <p className="truncate font-mono text-base font-semibold">{feedback.code}</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Notice icon={TriangleAlert} tone="warning" badge="warning" role="status">
+      <p>
+        Já estava na lista: <span className="font-mono font-semibold">{feedback.code}</span>
+      </p>
+    </Notice>
+  );
+}
+
 /**
  * Leitor pela câmera. A pessoa arrasta a área de leitura sobre o código e puxa os cantos para
- * ajustar o tamanho (como no app Android). Cada quadro é lido em quatro variações (normal,
- * invertido, girado e invertido girado): etiquetas de barra branca sobre preto só leem invertidas.
+ * ajustar o tamanho (como no app Android).
  *
- * Chama `onRead` a cada código novo. Não desliga sozinho: quem usa decide quando parar.
+ * Decodifica a cada quadro novo da câmera (requestVideoFrameCallback), uma variação por quadro: normal,
+ * invertida, girada e girada invertida. A variação que leu por último fica em metade dos quadros.
+ *
+ * `onRead` é chamado para cada código novo e devolve se ele entrou na lista ("added") ou já
+ * estava ("duplicate"). Com isso o leitor dá o aviso: bipe e vibração só no código novo.
+ * Também tira a foto do quadro, que é salva no aparelho e não vai ao inventário.
  */
 export function CameraScanner({
   onRead,
   controlsTarget,
 }: {
-  onRead: (result: ScanResult) => void;
+  onRead: (result: ScanResult) => ReadOutcome;
   /** onde os controles (câmera, zoom) aparecem; sem ele, ficam logo abaixo da moldura */
   controlsTarget?: HTMLElement | null;
 }) {
@@ -152,6 +199,10 @@ export function CameraScanner({
   /** tamanho do quadro de vídeo (em pixels da câmera) e da moldura na tela */
   const [videoSize, setVideoSize] = useState({ w: 3, h: 4 });
   const [frameBox, setFrameBox] = useState({ w: 0, h: 0 });
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [flash, setFlash] = useState<ReadOutcome | null>(null);
+  const [photo, setPhoto] = useState<{ url: string; blob: Blob; name: string } | null>(null);
+  const [savingPhoto, setSavingPhoto] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -164,16 +215,22 @@ export function CameraScanner({
   const areaRef = useRef<ScanArea>(DEFAULT_SCAN_AREA);
   const readerRef = useRef<MultiFormatReader | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
+  const frameHandleRef = useRef<number | null>(null);
   /** cada abertura ganha um número; laços e aberturas antigas se desligam sozinhos */
   const sessionRef = useRef(0);
-  const frameCountRef = useRef(0);
-  const lastReadRef = useRef<{ text: string; at: number } | null>(null);
-  /** leituras recentes ainda não confirmadas (ver confirmRead) */
-  const candidatesRef = useRef<Candidate[]>([]);
+  /** posição na sequência de variações (ver variantOrder) */
+  const stepRef = useRef(0);
+  /** variação que leu código por último (null até a primeira leitura) */
+  const preferredRef = useRef<number | null>(null);
+  /** o que já foi lido e as leituras ainda não confirmadas (ver registerRead) */
+  const readStateRef = useRef<ReadState>(INITIAL_READ_STATE);
   const onReadRef = useRef(onRead);
   const grayRef = useRef<Uint8ClampedArray | null>(null);
   const rotatedRef = useRef<Uint8ClampedArray | null>(null);
   const invertedRef = useRef<Uint8ClampedArray | null>(null);
+  const feedbackTimerRef = useRef<number | undefined>(undefined);
+  const flashTimerRef = useRef<number | undefined>(undefined);
+  const photoUrlRef = useRef<string | null>(null);
   const dragRef = useRef<{ mode: DragMode; x: number; y: number; start: ScanArea; width: number; height: number } | null>(
     null,
   );
@@ -195,6 +252,11 @@ export function CameraScanner({
 
   const stopStream = useCallback(() => {
     window.clearTimeout(timerRef.current);
+    const video = videoRef.current as VideoWithFrames | null;
+    if (frameHandleRef.current !== null) {
+      video?.cancelVideoFrameCallback?.(frameHandleRef.current);
+      frameHandleRef.current = null;
+    }
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     trackRef.current = null;
@@ -214,8 +276,8 @@ export function CameraScanner({
     }
   }, []);
 
-  /** Lê um quadro. A variação muda a cada quadro: normal, invertido, girado, invertido girado. */
-  const scanFrame = useCallback((): ScanResult | null => {
+  /** Decodifica o quadro atual numa variação. Null quando não há código nessa variação. */
+  const decodeVariant = useCallback((variant: number): ScanResult | null => {
     const video = videoRef.current;
     const reader = readerRef.current;
     if (!video || !reader || video.readyState < 2 || !video.videoWidth) return null;
@@ -231,17 +293,17 @@ export function CameraScanner({
     ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.dw, crop.dh);
     const pixels = ctx.getImageData(0, 0, crop.dw, crop.dh).data;
 
-    const variant = frameCountRef.current++ % 4;
+    const { rotate, invert } = variantFlags(variant);
     let width = crop.dw;
     let height = crop.dh;
     let gray = toGrayscale(pixels, width * height, grayRef.current ?? undefined);
     grayRef.current = gray;
-    if (variant >= 2) {
+    if (rotate) {
       gray = rotateClockwise(gray, width, height, rotatedRef.current ?? undefined);
       rotatedRef.current = gray;
       [width, height] = [height, width];
     }
-    if (variant % 2 === 1) {
+    if (invert) {
       gray = invertGray(gray, invertedRef.current ?? undefined);
       invertedRef.current = gray;
     }
@@ -251,34 +313,75 @@ export function CameraScanner({
       const result = reader.decodeWithState(new BinaryBitmap(new HybridBinarizer(source)));
       return { text: result.getText(), format: BarcodeFormat[result.getBarcodeFormat()] };
     } catch {
-      // nenhum código neste quadro: é o caso normal, tenta o próximo
+      // nenhum código nesta variação: é o caso normal, tenta a próxima
       return null;
     }
   }, []);
 
+  /** Pisca a moldura e mostra o aviso. Bipe e vibração só para código novo. */
+  const showFeedback = useCallback((kind: ReadOutcome, code: string) => {
+    if (kind === "added") {
+      playBeep();
+      vibrateRead();
+    }
+    setFeedback({ kind, code });
+    setFlash(kind);
+    window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => setFeedback(null), FEEDBACK_MS);
+    window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+  }, []);
+
+  /** Decide se a leitura vira um código do inventário (confirmação e repetição, ver registerRead). */
+  const handleDecoded = useCallback(
+    (result: ScanResult) => {
+      const { emit, state } = registerRead(readStateRef.current, { ...result, at: Date.now() });
+      readStateRef.current = state;
+      if (emit) showFeedback(onReadRef.current(result), result.text);
+    },
+    [showFeedback],
+  );
+
+  /**
+   * Laço de leitura: roda a cada quadro novo da câmera (ou por intervalo, se o navegador não tiver
+   * requestVideoFrameCallback). Um quadro é decodificado por vez, então não há leituras sobrepostas.
+   */
   const runScanLoop = useCallback(
     (session: number) => {
-      const step = () => {
-        if (session !== sessionRef.current) return;
-        const result = scanFrame();
-        if (result && isPlausibleRead(result.text, result.format)) {
-          const now = Date.now();
-          // só entra o código lido mais de uma vez seguida: leitura solta costuma ser ruído da cena
-          const outcome = confirmRead(candidatesRef.current, { ...result, at: now });
-          candidatesRef.current = outcome.history;
-          const last = lastReadRef.current;
-          const repeat = last !== null && last.text === result.text && now - last.at < REPEAT_COOLDOWN_MS;
-          if (outcome.confirmed && !repeat) {
-            lastReadRef.current = { text: result.text, at: now };
-            navigator.vibrate?.(60);
-            onReadRef.current(result);
-          }
+      function decodeNext() {
+        const order = variantOrder(preferredRef.current);
+        const variant = order[stepRef.current++ % order.length];
+        const result = decodeVariant(variant);
+        if (result) {
+          preferredRef.current = variant;
+          handleDecoded(result);
         }
-        timerRef.current = window.setTimeout(step, FRAME_INTERVAL_MS);
-      };
-      step();
+      }
+
+      function schedule() {
+        if (session !== sessionRef.current) return;
+        const video = videoRef.current as VideoWithFrames | null;
+        if (video?.requestVideoFrameCallback) {
+          frameHandleRef.current = video.requestVideoFrameCallback(tick);
+        } else {
+          timerRef.current = window.setTimeout(tick, FALLBACK_FRAME_MS);
+        }
+      }
+
+      function tick() {
+        frameHandleRef.current = null;
+        if (session !== sessionRef.current) return;
+        try {
+          decodeNext();
+        } catch {
+          // um quadro com problema (ex.: vídeo ainda sem imagem) não derruba o laço
+        }
+        schedule();
+      }
+
+      schedule();
     },
-    [scanFrame],
+    [decodeVariant, handleDecoded],
   );
 
   const startCamera = useCallback(
@@ -362,6 +465,42 @@ export function CameraScanner({
   const changeZoom = (level: ScanZoom) => {
     setZoom(level);
     applyZoom(level);
+  };
+
+  /** Tira a foto do quadro atual e abre a confirmação para salvar no aparelho. */
+  const takePhoto = async () => {
+    const video = videoRef.current;
+    const blob = video ? await captureFrame(video) : null;
+    if (!blob) {
+      toast.error("A câmera ainda não tem imagem. Tente de novo em instantes.");
+      return;
+    }
+    if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+    const url = URL.createObjectURL(blob);
+    photoUrlRef.current = url;
+    setPhoto({ url, blob, name: photoFileName(new Date()) });
+  };
+
+  const closePhoto = () => {
+    if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+    photoUrlRef.current = null;
+    setPhoto(null);
+  };
+
+  /** Chamado pelo botão "Salvar no celular": a foto só sai do app por essa ação. */
+  const savePhotoNow = async () => {
+    if (!photo) return;
+    setSavingPhoto(true);
+    try {
+      const result = await savePhoto(photo.blob, photo.name);
+      if (result === "cancelled") return;
+      closePhoto();
+      if (result === "downloaded") toast.success("Foto baixada no aparelho.");
+    } catch {
+      toast.error("Não foi possível salvar a foto. Tente de novo.");
+    } finally {
+      setSavingPhoto(false);
+    }
   };
 
   /** Arrastar a área (pelo meio) ou um canto. A área é guardada no aparelho ao soltar. */
@@ -492,7 +631,7 @@ export function CameraScanner({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* o vídeo fica montado mesmo em erro (escondido): reabrir a câmera depende dele existir */}
       <div
         ref={frameRef}
@@ -502,6 +641,15 @@ export function CameraScanner({
       >
         {/* playsInline e muted: sem eles o iPhone abre a câmera em tela cheia */}
         <video ref={videoRef} className="size-full object-contain" playsInline muted autoPlay />
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-0 rounded-2xl ring-4 ring-inset transition-opacity duration-300",
+            flash === "added" && "ring-success",
+            flash === "duplicate" && "ring-warning",
+            flash ? "opacity-100" : "opacity-0",
+          )}
+        />
         {phase === "starting" ? (
           <div className="absolute inset-0 grid place-items-center text-sm font-medium text-white">
             Abrindo a câmera…
@@ -543,7 +691,38 @@ export function CameraScanner({
         </div>
       ) : null}
 
+      {phase === "scanning" ? (
+        <>
+          <ReadBanner feedback={feedback} />
+          <Button variant="outline" className="w-full" onClick={takePhoto}>
+            <Camera aria-hidden />
+            Tirar foto
+          </Button>
+        </>
+      ) : null}
+
       {phase === "scanning" ? (controlsTarget ? createPortal(controls, controlsTarget) : controls) : null}
+
+      <Dialog open={photo !== null} onOpenChange={(open) => (open ? undefined : closePhoto())}>
+        <DialogContent showCloseButton={false} className="gap-4">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl font-bold tracking-tight">Foto do código</DialogTitle>
+            <DialogDescription>Salva no seu aparelho. Ela não vai para o inventário.</DialogDescription>
+          </DialogHeader>
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- imagem local (blob:), não passa pelo otimizador
+            <img src={photo.url} alt="Foto capturada da câmera" className="w-full rounded-xl" />
+          ) : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={closePhoto} disabled={savingPhoto}>
+              Descartar
+            </Button>
+            <Button onClick={savePhotoNow} disabled={savingPhoto}>
+              Salvar no celular
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

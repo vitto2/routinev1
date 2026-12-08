@@ -7,6 +7,7 @@ import {
   type LogRejection,
   type LogResult,
 } from "@/lib/actions/habitLogs";
+import { setInventoryItem } from "@/lib/actions/inventory";
 import { setTaskCompletion } from "@/lib/actions/tasks";
 import { createEngine, type SubmitOutcome } from "@/lib/offline/engine";
 import { RejectedError, type PendingEntry } from "@/lib/offline/queue";
@@ -20,6 +21,14 @@ function run(entry: PendingEntry): Promise<unknown> {
       return setHabitValue(entry.habitId, entry.date, entry.value);
     case "task-completion":
       return setTaskCompletion(entry.taskId, entry.completed);
+    case "inventory-item":
+      return setInventoryItem({
+        inventoryId: entry.inventoryId,
+        code: entry.code,
+        format: entry.format,
+        scannedAt: entry.scannedAt,
+        present: entry.present,
+      });
   }
 }
 
@@ -38,19 +47,34 @@ async function send(entry: PendingEntry): Promise<unknown> {
   return result;
 }
 
+type DiscardListener = (entry: PendingEntry, error: unknown) => void;
+const discardListeners = new Set<DiscardListener>();
+
+/**
+ * Avisa quem mostra o item (ex.: a lista de um inventário) que ele foi descartado e não existe no
+ * servidor, para a tela desfazer o que mostrou. Devolve a função que cancela o aviso.
+ */
+export function onDiscarded(listener: DiscardListener): () => void {
+  discardListeners.add(listener);
+  return () => {
+    discardListeners.delete(listener);
+  };
+}
+
 const engine = createEngine({
   store: pendingStore,
   send,
   isOnline: () => (typeof navigator === "undefined" ? true : navigator.onLine),
   now: () => Date.now(),
   onSettled: (entry) => markSettled(entry),
-  onFailed: (_entry, error) => {
+  onFailed: (entry, error) => {
     toast.error(
       error instanceof RejectedError
         ? error.message
         : "Uma alteração não pôde ser salva e foi descartada.",
       { id: "sync-failed" },
     );
+    discardListeners.forEach((listener) => listener(entry, error));
   },
 });
 
@@ -63,6 +87,15 @@ export const submitHabitValue = (habitId: string, date: string, value: number) =
 
 export const submitTaskCompletion = (taskId: string, completed: boolean) =>
   engine.submit({ kind: "task-completion", taskId, completed });
+
+/** Grava (present) ou tira (!present) um código do inventário, pela mesma fila. */
+export const submitInventoryItem = (input: {
+  inventoryId: string;
+  code: string;
+  format: string;
+  scannedAt: string;
+  present: boolean;
+}) => engine.submit({ kind: "inventory-item", ...input });
 
 export const flushPending = engine.flush;
 

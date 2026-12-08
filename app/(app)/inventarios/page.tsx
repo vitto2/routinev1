@@ -31,8 +31,11 @@ export default async function InventariosPage() {
 
   const inventories = await getInventories(supabase);
   const open = inventories.filter((inv) => inv.status === "open");
+  const paused = inventories.filter((inv) => inv.status === "paused");
   const closed = inventories.filter((inv) => inv.status === "closed");
   const tz = profile.timezone;
+
+  const countText = (n: number) => (n === 1 ? "1 equipamento" : `${n} equipamentos`);
 
   const row = (inv: (typeof inventories)[number]) => (
     <li key={inv.id}>
@@ -40,8 +43,12 @@ export default async function InventariosPage() {
         href={`/inventarios/${inv.id}`}
         leading={<IconBadge icon={ClipboardList} tone={inv.status === "open" ? "primary" : "muted"} />}
         title={inv.name}
-        subtitle={`${inv.itemCount === 1 ? "1 equipamento" : `${inv.itemCount} equipamentos`} · ${
-          inv.status === "open" ? "em andamento" : `encerrado em ${stampOf(new Date(inv.closed_at ?? inv.created_at), tz)}`
+        subtitle={`${countText(inv.itemCount)} · ${
+          inv.status === "open"
+            ? "em andamento"
+            : inv.status === "paused"
+              ? "pausado"
+              : `encerrado em ${stampOf(new Date(inv.closed_at ?? inv.created_at), tz)}`
         }`}
         trailing={<RowChevron />}
       />
@@ -65,6 +72,12 @@ export default async function InventariosPage() {
             <section className="space-y-3">
               <SectionTitle>Em andamento</SectionTitle>
               <ul className="space-y-2">{open.map(row)}</ul>
+            </section>
+          ) : null}
+          {paused.length > 0 ? (
+            <section className="space-y-3">
+              <SectionTitle>Pausados</SectionTitle>
+              <ul className="space-y-2">{paused.map(row)}</ul>
             </section>
           ) : null}
           {closed.length > 0 ? (
