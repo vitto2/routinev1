@@ -15,3 +15,8 @@ export const scannedItemSchema = z.object({
 });
 
 export type ScannedItemInput = z.input<typeof scannedItemSchema>;
+
+export const removeItemSchema = z.object({
+  inventoryId: z.string().uuid(),
+  code: z.string().trim().min(1).max(500),
+});

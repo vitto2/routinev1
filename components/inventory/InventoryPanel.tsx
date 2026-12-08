@@ -2,14 +2,16 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ScanLine } from "lucide-react";
+import { CheckCircle2, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { addInventoryItem, closeInventory } from "@/lib/actions/inventory";
+import { addInventoryItem, closeInventory, removeInventoryItem } from "@/lib/actions/inventory";
+import { playBeep, unlockBeep } from "@/lib/scanner/sound";
 import { formatLabel } from "@/lib/scanner/geometry";
 import { stampOf } from "@/lib/inventory/format";
 import { CameraScanner, type ScanResult } from "@/components/scanner/CameraScanner";
 import { ExportInventoryButton } from "@/components/inventory/ExportInventoryButton";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { ListRow } from "@/components/ui/list-row";
@@ -46,6 +48,8 @@ export function InventoryPanel({
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [closing, setClosing] = useState(false);
+  /** a câmera só abre depois do toque em "Começar leitura" (e esse toque libera o bipe) */
+  const [reading, setReading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isClosing, startClosing] = useTransition();
   /** códigos já na lista: checagem imediata, antes de ir ao servidor */
@@ -58,6 +62,7 @@ export function InventoryPanel({
       return;
     }
     knownRef.current.add(result.text);
+    playBeep();
     const optimistic: InventoryItemView = {
       id: `pending-${result.text}`,
       code: result.text,
@@ -90,13 +95,38 @@ export function InventoryPanel({
     });
   };
 
+  const remove = (code: string) => {
+    const previous = items;
+    knownRef.current.delete(code);
+    setItems((prev) => prev.filter((item) => item.code !== code));
+    removeInventoryItem({ inventoryId: inventory.id, code }).catch(() => {
+      knownRef.current.add(code);
+      setItems(previous);
+      toast.error(`Não foi possível remover ${code}. Tente de novo.`);
+    });
+  };
+
   const exportItems = items.map((item) => ({ code: item.code, format: item.format, scannedAt: item.scanned_at }));
 
   return (
     <div className="space-y-6">
-      {isOpen ? (
-        <CameraScanner onRead={handleRead} />
-      ) : (
+      {isOpen && !reading ? (
+        <div className="space-y-3">
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              unlockBeep();
+              setReading(true);
+            }}
+          >
+            <ScanLine aria-hidden />
+            Começar leitura
+          </Button>
+        </div>
+      ) : null}
+      {isOpen && reading ? <CameraScanner onRead={handleRead} /> : null}
+      {!isOpen ? (
         <Notice icon={CheckCircle2} tone="success" badge="success" role="status">
           <p>
             Inventário encerrado
@@ -104,7 +134,7 @@ export function InventoryPanel({
             consultado e exportado, mas não recebe mais códigos.
           </p>
         </Notice>
-      )}
+      ) : null}
 
       <Surface tone="card" padding="md" className="flex items-center gap-3">
         <IconBadge icon={ScanLine} tone={isOpen ? "primary" : "muted"} />
@@ -134,6 +164,11 @@ export function InventoryPanel({
                 <ListRow
                   title={<span className="font-mono">{item.code}</span>}
                   subtitle={`${formatLabel(item.format)} · ${stampOf(new Date(item.scanned_at), timezone)}`}
+                  trailing={
+                    isOpen ? (
+                      <IconButton icon={Trash2} label={`Remover ${item.code}`} onClick={() => remove(item.code)} />
+                    ) : undefined
+                  }
                 />
               </li>
             ))}

@@ -27,27 +27,21 @@ import {
 } from "@/lib/scanner/geometry";
 import { invertGray, rotateClockwise, toGrayscale } from "@/lib/scanner/luminance";
 import { cn } from "@/lib/utils";
+import { confirmRead, isPlausibleRead, type Candidate } from "@/lib/scanner/confirm";
 
 /**
- * Formatos aceitos. Os lineares (Code 128, EAN, Code 39...) cobrem as etiquetas de equipamento e de
- * produto; os 2D cobrem QR e Data Matrix.
+ * Formatos que o decodificador procura: os mesmos de ACCEPTED_FORMATS (lib/scanner/confirm.ts).
+ * Menos formatos = menos chance de a câmera "ler" um padrão que não é código.
  */
 const FORMATS = [
   BarcodeFormat.CODE_128,
   BarcodeFormat.CODE_39,
-  BarcodeFormat.CODE_93,
   BarcodeFormat.EAN_13,
   BarcodeFormat.EAN_8,
   BarcodeFormat.UPC_A,
   BarcodeFormat.UPC_E,
   BarcodeFormat.ITF,
-  BarcodeFormat.CODABAR,
-  BarcodeFormat.RSS_14,
-  BarcodeFormat.RSS_EXPANDED,
   BarcodeFormat.QR_CODE,
-  BarcodeFormat.DATA_MATRIX,
-  BarcodeFormat.PDF_417,
-  BarcodeFormat.AZTEC,
 ];
 
 /** TRY_HARDER faz o decodificador varrer mais linhas, o que ajuda em código pequeno. */
@@ -163,6 +157,8 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
   const sessionRef = useRef(0);
   const frameCountRef = useRef(0);
   const lastReadRef = useRef<{ text: string; at: number } | null>(null);
+  /** leituras recentes ainda não confirmadas (ver confirmRead) */
+  const candidatesRef = useRef<Candidate[]>([]);
   const onReadRef = useRef(onRead);
   const grayRef = useRef<Uint8ClampedArray | null>(null);
   const rotatedRef = useRef<Uint8ClampedArray | null>(null);
@@ -243,11 +239,14 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
       const step = () => {
         if (session !== sessionRef.current) return;
         const result = scanFrame();
-        if (result) {
+        if (result && isPlausibleRead(result.text, result.format)) {
           const now = Date.now();
+          // só entra o código lido mais de uma vez seguida: leitura solta costuma ser ruído da cena
+          const outcome = confirmRead(candidatesRef.current, { ...result, at: now });
+          candidatesRef.current = outcome.history;
           const last = lastReadRef.current;
           const repeat = last !== null && last.text === result.text && now - last.at < REPEAT_COOLDOWN_MS;
-          if (!repeat) {
+          if (outcome.confirmed && !repeat) {
             lastReadRef.current = { text: result.text, at: now };
             navigator.vibrate?.(60);
             onReadRef.current(result);
@@ -419,7 +418,10 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
       {/* o vídeo fica montado mesmo em erro (escondido): reabrir a câmera depende dele existir */}
       <div
           ref={frameRef}
-          className={cn("relative w-full overflow-hidden rounded-2xl bg-black", phase === "error" && "hidden")}
+          className={cn(
+            "relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl bg-black",
+            phase === "error" && "hidden",
+          )}
           style={{ aspectRatio: videoAspect }}
         >
           {/* playsInline e muted: sem eles o iPhone abre a câmera em tela cheia */}
