@@ -219,3 +219,27 @@ describe("filtro de leituras", () => {
     assert.equal(other.confirmed, false);
   });
 });
+
+import { fitContain } from "@/lib/scanner/geometry";
+
+describe("fitContain", () => {
+  it("vídeo mais alto que a moldura: faixas pretas nas laterais", () => {
+    // moldura 400x300; vídeo 1080x1920 (retrato): encaixa pela altura
+    const c = fitContain(400, 300, 1080, 1920);
+    assert.ok(Math.abs(c.height - 300) < 1e-9);
+    assert.ok(Math.abs(c.width - 168.75) < 1e-6);
+    assert.ok(Math.abs(c.left - (400 - 168.75) / 2) < 1e-6);
+    assert.equal(c.top, 0);
+  });
+
+  it("vídeo mais largo que a moldura: faixas pretas em cima e embaixo", () => {
+    const c = fitContain(400, 300, 1920, 1080);
+    assert.equal(c.width, 400);
+    assert.ok(Math.abs(c.height - 225) < 1e-9);
+    assert.ok(Math.abs(c.top - 37.5) < 1e-9);
+  });
+
+  it("sem tamanho conhecido ainda, não desenha nada", () => {
+    assert.deepEqual(fitContain(0, 0, 1080, 1920), { left: 0, top: 0, width: 0, height: 0 });
+  });
+});
