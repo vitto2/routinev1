@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, ListChecks, Receipt, Repeat, Layers, Wallet } from "lucide-react";
+import { Plus, ListChecks, Receipt, Repeat, Layers, ScanLine, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconBadge } from "@/components/ui/icon-badge";
 import { surfaceVariants } from "@/components/ui/surface";
@@ -70,6 +70,14 @@ export function QuickAddSheet({ today }: { today: string }) {
               onClick={() => {
                 setOpen(false);
                 router.push("/financeiro/novo");
+              }}
+            />
+            <QuickAddOption
+              icon={ScanLine}
+              label="Ler código"
+              onClick={() => {
+                setOpen(false);
+                router.push("/scanner");
               }}
             />
             <QuickAddOption

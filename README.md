@@ -22,6 +22,9 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   mês, projeção dos próximos 6 meses e uma leitura automática do período.
 - **Contas pendentes**: cadastre contas fixas (todo mês) e avulsas. O Financeiro mostra o que está por pagar e
   o que venceu, até ser pago. Pagar com um toque vira uma saída; dá para desfazer.
+- **Ler código** (botão **+**): lê código de barras (EAN, Code 128 e outros) e QR Code pela câmera do aparelho.
+  Dá para escolher a câmera (em alguns modelos, a ultra-angular foca mais de perto; vale testar) e o zoom. Depois da leitura,
+  **Compartilhar** manda o conteúdo para WhatsApp ou outro app.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
 ## Stack
