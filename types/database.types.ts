@@ -11,7 +11,7 @@ export type ScheduleType =
   | "specific_date"
   | "interval";
 export type TaskPriority = "low" | "medium" | "high";
-export type InventoryStatus = "open" | "closed";
+export type InventoryStatus = "open" | "paused" | "closed";
 
 export type FinanceKind = "income" | "expense";
 export type FinancePaymentMethod = "pix" | "credit" | "debit" | "cash" | "boleto" | "transfer" | "other";

@@ -32,6 +32,18 @@ export type PendingEntry =
       completed: boolean;
       updatedAt: number;
       attempts: number;
+    }
+  | {
+      /** o código está (present) ou não está mais (removido) no inventário */
+      kind: "inventory-item";
+      key: string;
+      inventoryId: string;
+      code: string;
+      format: string;
+      scannedAt: string;
+      present: boolean;
+      updatedAt: number;
+      attempts: number;
     };
 
 export type PendingMap = Record<string, PendingEntry>;
@@ -40,10 +52,21 @@ export type PendingMap = Record<string, PendingEntry>;
 export type PendingInput =
   | { kind: "habit-completion"; habitId: string; date: string; completed: boolean }
   | { kind: "habit-value"; habitId: string; date: string; value: number }
-  | { kind: "task-completion"; taskId: string; completed: boolean };
+  | { kind: "task-completion"; taskId: string; completed: boolean }
+  | {
+      kind: "inventory-item";
+      inventoryId: string;
+      code: string;
+      format: string;
+      scannedAt: string;
+      present: boolean;
+    };
 
-/** Limite de itens guardados: evita crescer sem fim se o aparelho ficar muito tempo offline. */
-export const MAX_PENDING = 300;
+/**
+ * Limite de itens guardados: evita crescer sem fim se o aparelho ficar muito tempo offline.
+ * Um inventário lido sem internet passa fácil de 300 códigos; cada item é pequeno, então o teto é maior.
+ */
+export const MAX_PENDING = 1000;
 
 /** Tentativas com erro desconhecido antes de desistir de um item. */
 export const MAX_ATTEMPTS = 10;
@@ -64,6 +87,9 @@ export function keyFor(input: PendingInput): string {
       return `h:${input.habitId}:${input.date}`;
     case "task-completion":
       return `t:${input.taskId}`;
+    case "inventory-item":
+      // um código por inventário: ler de novo ou remover substitui a alteração anterior
+      return `i:${input.inventoryId}:${input.code}`;
   }
 }
 
@@ -122,6 +148,14 @@ function isEntry(value: unknown): value is PendingEntry {
       );
     case "task-completion":
       return typeof v.taskId === "string" && typeof v.completed === "boolean";
+    case "inventory-item":
+      return (
+        typeof v.inventoryId === "string" &&
+        typeof v.code === "string" &&
+        typeof v.format === "string" &&
+        typeof v.scannedAt === "string" &&
+        typeof v.present === "boolean"
+      );
     default:
       return false;
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { parseStored, serialize, type PendingEntry, type PendingMap } from "@/lib/offline/queue";
 import type { PendingStore } from "@/lib/offline/engine";
 
@@ -93,6 +93,25 @@ export function usePendingCount(): number {
     () => Object.keys(load()).length,
     () => 0,
   );
+}
+
+export type PendingInventoryEntry = Extract<PendingEntry, { kind: "inventory-item" }>;
+
+/** Alterações de um inventário que ainda aguardam o servidor (aparecem como "aguardando envio"). */
+export function usePendingInventory(inventoryId: string): PendingInventoryEntry[] {
+  const map = useSyncExternalStore(subscribe, load, () => EMPTY);
+  return useMemo(
+    () =>
+      Object.values(map).filter(
+        (e): e is PendingInventoryEntry => e.kind === "inventory-item" && e.inventoryId === inventoryId,
+      ),
+    [map, inventoryId],
+  );
+}
+
+/** Quantas alterações de um inventário ainda não foram enviadas. Encerrar só acontece com zero. */
+export function pendingInventoryCount(inventoryId: string): number {
+  return Object.values(load()).filter((e) => e.kind === "inventory-item" && e.inventoryId === inventoryId).length;
 }
 
 function subscribeOnline(listener: () => void) {

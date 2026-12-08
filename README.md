@@ -22,11 +22,15 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   mês, projeção dos próximos 6 meses e uma leitura automática do período.
 - **Contas pendentes**: cadastre contas fixas (todo mês) e avulsas. O Financeiro mostra o que está por pagar e
   o que venceu, até ser pago. Pagar com um toque vira uma saída; dá para desfazer.
-- **Inventários** (botão **+** > Ler código > **Iniciar inventário**): a câmera só abre depois de **Começar leitura**.
-  Cada código lido toca um bipe e entra na lista; um código só conta depois de ser lido duas vezes seguidas, e os
-  formatos aceitos são códigos de barras lineares comuns e QR. Código lido por engano sai pela lixeira. **Encerrar**
-  fecha o inventário (só leitura), e **Exportar e compartilhar** envia a lista inteira em CSV.
-  A área de leitura é uma faixa pequena que pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código.
+- **Inventários** (botão **+** > Ler código > **Iniciar inventário**). A câmera só abre depois de **Começar leitura**.
+  Cada código é **salvo assim que é lido** (sem internet, fica no aparelho até a conexão voltar), com bipe, vibração
+  (no Android; o Safari do iPhone não vibra) e confirmação verde. Um código só conta depois de ser lido duas vezes
+  seguidas; os formatos aceitos são códigos de barras lineares comuns e QR. Código lido por engano sai pela lixeira, e
+  também dá para digitar um código. **Pausar inventário** guarda o inventário para continuar depois (**Continuar leitura**);
+  **Reabrir para editar** libera um inventário encerrado; **Encerrar inventário** deixa só leitura, e **Exportar e
+  compartilhar** envia a lista inteira em CSV. **Tirar foto** salva no celular um quadro da câmera (a imagem inteira,
+  não só o recorte); a foto não vai para o banco.
+  A faixa de leitura pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
 ## Stack
@@ -40,7 +44,7 @@ Supabase (Postgres, Auth, RLS) · Vercel.
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
    `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`,
    `0006_financeiro.sql`, `0007_contas_pendentes.sql`, `0008_banco.sql`, `0009_banco_desconexao.sql`,
-   `0010_inventarios.sql`.
+   `0010_inventarios.sql`, `0011_inventario_pausa.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
    Sem a `0003`, o onboarding não aparece. Os avisos pelo iPhone não precisam de migration.
    Sem a `0006`, a aba Financeiro mostra um aviso e o restante do app segue normal.
@@ -48,6 +52,7 @@ Supabase (Postgres, Auth, RLS) · Vercel.
    Sem a `0008`, o cartão Banco e as telas Banco e Revisar mostram um aviso; o restante do Financeiro segue normal.
    Sem a `0009`, desconectar a conta ainda apaga também as transações já lançadas, como na versão anterior.
    Sem a `0010`, a tela Inventários mostra um aviso; a leitura de código segue normal.
+   Sem a `0011`, o botão Pausar inventário dá erro; o restante do inventário segue normal.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 
@@ -80,7 +85,7 @@ Variáveis `NEXT_PUBLIC_*` entram no build: depois de mudar, faça um novo deplo
 |---|---|
 | `npm run dev` / `build` / `start` | desenvolvimento, build de produção, servidor de produção |
 | `npm run lint` | ESLint |
-| `npm test` | testes unitários (regras de pontuação, sequência, pausa, desafios, fila offline, CSV...) |
+| `npm test` | testes unitários (regras de pontuação, sequência, pausa, desafios, fila offline, CSV, inventário, leitura de código...) |
 | `npm run check:contrast` | confere o contraste (WCAG AA) de todas as cores nos temas claro e escuro |
 | `npm run check:ui` | confere o padrão visual do código (ícones na escala 14/16/20/24, sem tamanhos soltos, sem cards escritos à mão). Regras em `docs/DESIGN.md` |
 | `npm run check:db` | roda as migrations num Postgres em memória e testa triggers, RLS entre dois usuários e se `types/database.types.ts` bate com o banco. **Não toca no seu Supabase.** |
@@ -105,7 +110,7 @@ Antes de subir mudanças: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm r
 ## Estrutura
 
 - `app/(auth)` login e cadastro · `app/(app)` área logada (Evolução em `/`, Hoje, Semana, Progresso, Perfil, Hábitos, Pilares, Rotinas, Revisão) · `app/api` atalho de pendências e exportação
-- `components/ui` sistema de design em vidro (Surface, IconBadge, ListRow, Panel, Notice, Chip...) · `components/evolution` a home de evolução (hero, dias focados, mapa) · `lib/actions` mutações (Server Actions) · `lib/data` leituras · `lib/offline` fila de marcações offline
+- `components/ui` sistema de design em vidro (Surface, IconBadge, ListRow, Panel, Notice, Chip...) · `components/evolution` a home de evolução (hero, dias focados, mapa) · `lib/actions` mutações (Server Actions) · `lib/data` leituras · `lib/offline` fila de marcações offline · `lib/scanner` leitura de código (câmera, confirmação, bipe, foto) · `lib/inventory` estados e lista do inventário
 - `lib/scheduling`, `lib/scoring`, `lib/dates`, `lib/progress` regras de negócio (funções puras, testadas). Na home: `lib/progress/focus.ts` (dias focados), `lib/progress/evolution.ts` (constância) e `lib/progress/home.ts` (modelo da tela)
 - `supabase/migrations` schema, RLS e evoluções · `scripts` verificações · `tests` testes · `public/sw.js` service worker
 
@@ -116,6 +121,7 @@ Antes de subir mudanças: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm r
   linha antiga e cria outra; arquivar e pausar são "buracos" na agenda. O histórico nunca é reescrito.
 - **Registros são estados absolutos** ("concluído = sim"), nunca "alternar" ou "somar": é o que torna
   desfazer, reenviar e a fila offline seguros.
+- **Inventário grava na hora**: cada código vai para o banco quando é lido, não ao encerrar. Encerrar só acontece com a fila vazia.
 - **RLS ligado em todas as tabelas.** Nova tabela = nova policy + teste em `scripts/check-db.mjs`.
 - **Segredos** (`SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`) só no servidor/Vercel.
   Nunca em código, commit ou conversa. `.env.local` está no `.gitignore`.

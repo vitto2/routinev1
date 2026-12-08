@@ -25,6 +25,18 @@ export const MIN_CODE_LENGTH = 4;
 
 export type Candidate = { text: string; format: string; at: number };
 
+/** O mesmo código ainda na frente da câmera não gera outro aviso dentro desse intervalo. */
+export const REPEAT_COOLDOWN_MS = 2500;
+
+export type ReadState = {
+  /** último código emitido, e quando ele foi visto pela última vez */
+  last: { text: string; seenAt: number } | null;
+  /** leituras recentes ainda não confirmadas */
+  candidates: Candidate[];
+};
+
+export const INITIAL_READ_STATE: ReadState = { last: null, candidates: [] };
+
 /** Leitura plausível: formato aceito, tamanho mínimo e sem caractere de controle. */
 export function isPlausibleRead(text: string, format: string): boolean {
   return (
@@ -49,4 +61,26 @@ export function confirmRead(
     return { confirmed: true, history: recent.filter((c) => c.text !== read.text) };
   }
   return { confirmed: false, history: [...recent, read].slice(-30) };
+}
+
+/**
+ * Uma leitura do quadro. Diz se ela deve virar um código do inventário: precisa ser plausível,
+ * confirmada (duas leituras iguais) e não ser a repetição de um código que ainda está na frente da
+ * câmera. Enquanto o mesmo código continua visível, o intervalo é renovado: ele só conta de novo
+ * depois de sair de vista por `cooldownMs`.
+ */
+export function registerRead(
+  state: ReadState,
+  read: Candidate,
+  cooldownMs = REPEAT_COOLDOWN_MS,
+): { emit: boolean; state: ReadState } {
+  const { last } = state;
+  if (last && last.text === read.text && read.at - last.seenAt < cooldownMs) {
+    return { emit: false, state: { ...state, last: { text: last.text, seenAt: read.at } } };
+  }
+  if (!isPlausibleRead(read.text, read.format)) return { emit: false, state };
+
+  const outcome = confirmRead(state.candidates, read);
+  if (!outcome.confirmed) return { emit: false, state: { ...state, candidates: outcome.history } };
+  return { emit: true, state: { last: { text: read.text, seenAt: read.at }, candidates: outcome.history } };
 }

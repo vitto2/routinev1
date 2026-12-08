@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = process.argv[2] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco", "0009_banco_desconexao", "0010_inventarios"];
+const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco", "0009_banco_desconexao", "0010_inventarios", "0011_inventario_pausa"];
 
 let pgcrypto = null;
 try {
@@ -536,6 +536,70 @@ await check("apagar usuário remove perfil e todos os dados dele (cascade)", asy
   const sched = await q(`select count(*)::int as n from habit_schedules where habit_id = $1`, [s.habit]);
   if (sched.rows[0].n !== 0) throw new Error("sobrou agenda");
 });
+
+// ---------------------------------------------------------------- 4e. inventários (migrações 0010 e 0011)
+console.log("\n[4e] Inventários: estados, edição e isolamento");
+await newUser("C", { display_name: "Caio", timezone: "America/Sao_Paulo" }, "c@teste.local");
+const C = ids.C;
+const invA = (await as(C, () => q(`insert into inventories (user_id, name) values ($1, 'Inv A') returning id`, [C]))).rows[0].id;
+const itemIn = (code) => as(C, () =>
+  q(`insert into inventory_items (user_id, inventory_id, code, format) values ($1, $2, $3, 'CODE_128')`, [C, invA, code]),
+);
+await check("inventário em andamento aceita leitura", async () => {
+  await itemIn("CT60-A");
+  const { rows } = await q(`select count(*)::int as n from inventory_items where inventory_id = $1`, [invA]);
+  return rows[0].n === 1;
+});
+await check("o mesmo código não entra duas vezes (insert com on conflict do nothing, como o app faz)", async () => {
+  await as(C, () =>
+    q(
+      `insert into inventory_items (user_id, inventory_id, code, format) values ($1, $2, 'CT60-A', 'CODE_128')
+       on conflict (inventory_id, code) do nothing`,
+      [C, invA],
+    ),
+  );
+  const { rows } = await q(`select count(*)::int as n from inventory_items where inventory_id = $1`, [invA]);
+  return rows[0].n === 1;
+});
+await check("pausar: grava 'paused' sem data de encerramento", async () => {
+  await as(C, () => q(`update inventories set status = 'paused', closed_at = null where id = $1`, [invA]));
+  const { rows } = await q(`select status from inventories where id = $1`, [invA]);
+  return rows[0].status === "paused";
+});
+await check("pausado aceita inclusão e remoção de código", async () => {
+  await itemIn("CT60-B");
+  const removed = await as(C, () => q(`delete from inventory_items where inventory_id = $1 and code = 'CT60-B'`, [invA]));
+  return removed.affectedRows === 1;
+});
+await check("encerrar: grava 'closed' com data de encerramento", async () => {
+  await as(C, () => q(`update inventories set status = 'closed', closed_at = now() where id = $1`, [invA]));
+  const { rows } = await q(`select status, closed_at from inventories where id = $1`, [invA]);
+  return rows[0].status === "closed" && rows[0].closed_at !== null;
+});
+await expectError("encerrado recusa inclusão de código (RLS)", /row-level security/i, () => itemIn("CT60-C"));
+await check("encerrado não deixa remover código (0 linhas)", async () => {
+  const r = await as(C, () => q(`delete from inventory_items where inventory_id = $1 and code = 'CT60-A'`, [invA]));
+  return r.affectedRows === 0;
+});
+await expectError("encerrado sem data de encerramento é recusado (constraint)", /check constraint/i, () =>
+  as(C, () => q(`update inventories set status = 'paused' where id = $1`, [invA])),
+);
+await check("reabrir: volta a 'paused' e zera a data de encerramento", async () => {
+  await as(C, () => q(`update inventories set status = 'paused', closed_at = null where id = $1`, [invA]));
+  await itemIn("CT60-C");
+  const { rows } = await q(`select count(*)::int as n from inventory_items where inventory_id = $1`, [invA]);
+  return rows[0].n === 2;
+});
+await expectError("estado desconhecido é recusado", /check constraint/i, () =>
+  as(C, () => q(`update inventories set status = 'arquivado' where id = $1`, [invA])),
+);
+await check("B não enxerga os códigos do inventário de A", async () => {
+  const seen = await as(B, () => q(`select count(*)::int as n from inventory_items where inventory_id = $1`, [invA]));
+  return seen.rows[0].n === 0;
+});
+await expectError("B não pode gravar código no inventário de A", /row-level security/i, () =>
+  as(B, () => q(`insert into inventory_items (user_id, inventory_id, code, format) values ($1, $2, 'X', 'CODE_128')`, [B, invA])),
+);
 
 // ---------------------------------------------------------------- 5. types vs schema
 console.log("\n[5] types/database.types.ts x schema real");

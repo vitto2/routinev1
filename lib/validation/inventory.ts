@@ -7,16 +7,23 @@ export const inventoryNameSchema = z
   .min(1, "Informe um nome")
   .max(120, "Use até 120 caracteres");
 
-/** Um código lido. Código e formato vêm do leitor, então o limite é de segurança, não de regra de negócio. */
-export const scannedItemSchema = z.object({
+/**
+ * Um código lido ou digitado, com a ordem de gravar (present) ou tirar (!present).
+ * Código e formato vêm do leitor ou da digitação: o limite é de segurança, não de regra de negócio.
+ */
+export const inventoryItemSchema = z.object({
   inventoryId: z.string().uuid(),
   code: z.string().trim().min(1).max(500),
   format: z.string().trim().min(1).max(40),
+  scannedAt: z.iso.datetime({ offset: true }),
+  present: z.boolean(),
 });
 
-export type ScannedItemInput = z.input<typeof scannedItemSchema>;
+export type InventoryItemInput = z.input<typeof inventoryItemSchema>;
 
-export const removeItemSchema = z.object({
+export const inventoryStatusSchema = z.enum(["open", "paused", "closed"]);
+
+export const statusChangeSchema = z.object({
   inventoryId: z.string().uuid(),
-  code: z.string().trim().min(1).max(500),
+  to: inventoryStatusSchema,
 });
