@@ -125,12 +125,12 @@ describe("área de leitura (roiCrop)", () => {
     assert.deepEqual(rect, { sx: 250, sy: 250, sw: 500, sh: 500, dw: 500, dh: 500 });
   });
 
-  it("área padrão é uma faixa central", () => {
+  it("área padrão é uma faixa pequena no centro", () => {
     const rect = roiCrop(1000, 1000, DEFAULT_SCAN_AREA, 1, 2000);
-    assert.equal(rect.sx, 100);
-    assert.equal(rect.sw, 800);
-    assert.equal(rect.sy, 300);
-    assert.equal(rect.sh, 400);
+    assert.equal(rect.sx, 250);
+    assert.equal(rect.sw, 500);
+    assert.equal(rect.sy, 400);
+    assert.equal(rect.sh, 200);
   });
 
   it("área fora do quadro é trazida para dentro antes de recortar", () => {
@@ -179,5 +179,43 @@ describe("inventário: nome e exportação", () => {
   it("CSV vazio ainda traz o cabeçalho", () => {
     const lines = inventoryCsv("Vazio", [], "UTC").replace(/^﻿/, "").trim().split("\r\n");
     assert.deepEqual(lines, ["Inventário;Código;Formato;Lido em"]);
+  });
+});
+
+import { ACCEPTED_FORMATS, CONFIRM_READS, confirmRead, isPlausibleRead, type Candidate } from "@/lib/scanner/confirm";
+
+describe("filtro de leituras", () => {
+  it("aceita código de barras comum e QR, e recusa formatos 2D que geram falso positivo", () => {
+    assert.ok(isPlausibleRead("CT60-L0N-BRC210E", "CODE_128"));
+    assert.ok(isPlausibleRead("7891000100103", "EAN_13"));
+    assert.ok(isPlausibleRead("https://exemplo.com", "QR_CODE"));
+    assert.equal(isPlausibleRead("ABCDEFGH", "DATA_MATRIX"), false);
+    assert.equal(isPlausibleRead("ABCDEFGH", "PDF_417"), false);
+    assert.equal(isPlausibleRead("ABCDEFGH", "AZTEC"), false);
+    assert.ok(ACCEPTED_FORMATS.includes("CODE_128"));
+  });
+
+  it("recusa texto curto e caracteres de controle", () => {
+    assert.equal(isPlausibleRead("AB1", "CODE_128"), false);
+    assert.equal(isPlausibleRead("AB\u0001CD", "CODE_128"), false);
+  });
+
+  it("confirma só quando a mesma leitura aparece CONFIRM_READS vezes na janela", () => {
+    const first: Candidate = { text: "CT60-L0N-BRC210E", format: "CODE_128", at: 1000 };
+    const second: Candidate = { ...first, at: 1300 };
+    const one = confirmRead([], first);
+    assert.equal(one.confirmed, false);
+    assert.equal(CONFIRM_READS, 2);
+    const two = confirmRead(one.history, second);
+    assert.equal(two.confirmed, true);
+    assert.equal(two.history.length, 0);
+  });
+
+  it("leituras espaçadas além da janela não confirmam, e leituras de códigos diferentes não se somam", () => {
+    const a: Candidate = { text: "AAAA1111", format: "CODE_128", at: 0 };
+    const late = confirmRead([a], { ...a, at: 5000 });
+    assert.equal(late.confirmed, false);
+    const other = confirmRead([a], { text: "BBBB2222", format: "CODE_128", at: 100 });
+    assert.equal(other.confirmed, false);
   });
 });

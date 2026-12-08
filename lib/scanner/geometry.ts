@@ -41,11 +41,11 @@ export type CropRect = {
 /** Área de leitura, em fração do quadro (0 a 1). A pessoa move e redimensiona essa área na tela. */
 export type ScanArea = { x: number; y: number; w: number; h: number };
 
-/** Área padrão: uma faixa horizontal no centro, onde a maioria das etiquetas fica. */
-export const DEFAULT_SCAN_AREA: ScanArea = { x: 0.1, y: 0.3, w: 0.8, h: 0.4 };
+/** Área padrão: uma faixa pequena no centro, para mirar numa etiqueta por vez. */
+export const DEFAULT_SCAN_AREA: ScanArea = { x: 0.25, y: 0.4, w: 0.5, h: 0.2 };
 
 /** Menor lado da área, em fração do quadro. Menos que isso não cabe um código e o dedo erra. */
-export const MIN_SCAN_SIDE = 0.08;
+export const MIN_SCAN_SIDE = 0.06;
 
 /** Deixa a área dentro do quadro e com tamanho mínimo. */
 export function clampScanArea(area: ScanArea): ScanArea {

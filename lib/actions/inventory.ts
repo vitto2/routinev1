@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { inventoryNameSchema, scannedItemSchema, type ScannedItemInput } from "@/lib/validation/inventory";
+import { inventoryNameSchema, removeItemSchema, scannedItemSchema, type ScannedItemInput } from "@/lib/validation/inventory";
 
 /** Cria um inventário em andamento e devolve o id para abrir a tela de leitura. */
 export async function createInventory(name: string): Promise<string> {
@@ -56,5 +56,30 @@ export async function closeInventory(inventoryId: string): Promise<void> {
   if (error) throw new Error(error.message);
 
   revalidatePath(`/inventarios/${inventoryId}`);
+  revalidatePath("/inventarios");
+}
+
+/** Tira um código lido por engano. Só em inventário aberto: um inventário encerrado não muda. */
+export async function removeInventoryItem(input: { inventoryId: string; code: string }): Promise<void> {
+  const { supabase } = await requireUser();
+  const data = removeItemSchema.parse(input);
+
+  const { data: inventory, error: readError } = await supabase
+    .from("inventories")
+    .select("status")
+    .eq("id", data.inventoryId)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+  if (!inventory) throw new Error("Inventário não encontrado");
+  if (inventory.status !== "open") throw new Error("Inventário encerrado não pode ser alterado");
+
+  const { error } = await supabase
+    .from("inventory_items")
+    .delete()
+    .eq("inventory_id", data.inventoryId)
+    .eq("code", data.code);
+  if (error) throw new Error(error.message);
+
+  revalidatePath(`/inventarios/${data.inventoryId}`);
   revalidatePath("/inventarios");
 }

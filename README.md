@@ -22,12 +22,11 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   mês, projeção dos próximos 6 meses e uma leitura automática do período.
 - **Contas pendentes**: cadastre contas fixas (todo mês) e avulsas. O Financeiro mostra o que está por pagar e
   o que venceu, até ser pago. Pagar com um toque vira uma saída; dá para desfazer.
-- **Inventários**: em **Ler código**, toque em **Iniciar inventário**. A câmera lê equipamentos sem parar, cada código
-  novo entra na lista (um código repetido não conta duas vezes). **Encerrar** fecha o inventário, e a lista de
-  **Inventários** mostra quantos itens cada um tem. **Exportar e compartilhar** envia o inventário inteiro em CSV.
-- **Ler código** (botão **+**): lê código de barras (EAN, Code 128 e outros) e QR Code pela câmera do aparelho.
-  A área de leitura pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código. Dá para escolher a câmera (em alguns modelos, a ultra-angular foca mais de perto; vale testar) e o zoom. Depois da leitura,
-  **Compartilhar** manda o conteúdo para WhatsApp ou outro app.
+- **Inventários** (botão **+** > Ler código > **Iniciar inventário**): a câmera só abre depois de **Começar leitura**.
+  Cada código lido toca um bipe e entra na lista; um código só conta depois de ser lido duas vezes seguidas, e os
+  formatos aceitos são códigos de barras lineares comuns e QR. Código lido por engano sai pela lixeira. **Encerrar**
+  fecha o inventário (só leitura), e **Exportar e compartilhar** envia a lista inteira em CSV.
+  A área de leitura é uma faixa pequena que pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
 ## Stack
