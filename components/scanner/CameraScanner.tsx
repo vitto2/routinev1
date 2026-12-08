@@ -424,7 +424,7 @@ export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void
             phase === "error" && "hidden",
           )}
           // altura limitada para a lista e os botões continuarem visíveis; a largura segue a proporção do vídeo
-          style={{ aspectRatio: `${videoRatio}`, width: `min(100%, calc(30svh * ${videoRatio}))` }}
+          style={{ aspectRatio: `${videoRatio}`, width: `min(100%, calc(42svh * ${videoRatio}))` }}
         >
           {/* playsInline e muted: sem eles o iPhone abre a câmera em tela cheia */}
           <video ref={videoRef} className="size-full object-cover" playsInline muted autoPlay />
