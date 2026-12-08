@@ -11,7 +11,7 @@ export type ScanZoom = (typeof SCAN_ZOOM_LEVELS)[number];
  * Largura máxima da imagem analisada a cada quadro. Acima disso o decodificador fica lento
  * no celular; abaixo, as barras finas perdem definição. 1600 px cabe bem nos dois.
  */
-export const MAX_ANALYSIS_WIDTH = 1600;
+export const MAX_ANALYSIS_WIDTH = 2048;
 
 /**
  * Divide o zoom entre o zoom do hardware (quando a câmera oferece, em geral Android) e o zoom
@@ -38,30 +38,59 @@ export type CropRect = {
   dh: number;
 };
 
+/** Área de leitura, em fração do quadro (0 a 1). A pessoa move e redimensiona essa área na tela. */
+export type ScanArea = { x: number; y: number; w: number; h: number };
+
+/** Área padrão: uma faixa horizontal no centro, onde a maioria das etiquetas fica. */
+export const DEFAULT_SCAN_AREA: ScanArea = { x: 0.1, y: 0.3, w: 0.8, h: 0.4 };
+
+/** Menor lado da área, em fração do quadro. Menos que isso não cabe um código e o dedo erra. */
+export const MIN_SCAN_SIDE = 0.08;
+
+/** Deixa a área dentro do quadro e com tamanho mínimo. */
+export function clampScanArea(area: ScanArea): ScanArea {
+  const w = Math.min(1, Math.max(MIN_SCAN_SIDE, area.w));
+  const h = Math.min(1, Math.max(MIN_SCAN_SIDE, area.h));
+  const x = Math.min(1 - w, Math.max(0, area.x));
+  const y = Math.min(1 - h, Math.max(0, area.y));
+  return { x, y, w, h };
+}
+
 /**
- * Recorte central do quadro para um dado zoom digital. Zoom 2 pega a metade central da largura
- * e da altura. A imagem é reduzida só se passar de `maxWidth`, para não perder definição.
+ * Recorte do quadro para analisar: a área escolhida, encolhida em torno do centro pelo zoom
+ * (zoom 2 usa metade da largura e da altura da área). A imagem é reduzida só se passar de
+ * `maxWidth`, para não perder definição.
  */
+export function roiCrop(
+  videoWidth: number,
+  videoHeight: number,
+  area: ScanArea,
+  zoom = 1,
+  maxWidth = MAX_ANALYSIS_WIDTH,
+): CropRect {
+  const a = clampScanArea(area);
+  const z = Math.max(1, zoom);
+  const cx = a.x + a.w / 2;
+  const cy = a.y + a.h / 2;
+  const w = a.w / z;
+  const h = a.h / z;
+  // arredonda (não trunca) para não perder um pixel por erro de ponto flutuante; e fica dentro do quadro
+  const sw = Math.min(videoWidth, Math.max(1, Math.round(w * videoWidth)));
+  const sh = Math.min(videoHeight, Math.max(1, Math.round(h * videoHeight)));
+  const sx = Math.min(videoWidth - sw, Math.max(0, Math.round((cx - w / 2) * videoWidth)));
+  const sy = Math.min(videoHeight - sh, Math.max(0, Math.round((cy - h / 2) * videoHeight)));
+  const scale = sw > maxWidth ? maxWidth / sw : 1;
+  return { sx, sy, sw, sh, dw: Math.round(sw * scale), dh: Math.round(sh * scale) };
+}
+
+/** Recorte central do quadro para um zoom, sem área escolhida (zoom 1 usa o quadro inteiro). */
 export function cropRect(
   videoWidth: number,
   videoHeight: number,
   digitalZoom: number,
   maxWidth = MAX_ANALYSIS_WIDTH,
 ): CropRect {
-  const zoom = Math.max(1, digitalZoom);
-  const sw = Math.floor(videoWidth / zoom);
-  const sh = Math.floor(videoHeight / zoom);
-  const sx = Math.floor((videoWidth - sw) / 2);
-  const sy = Math.floor((videoHeight - sh) / 2);
-  const scale = sw > maxWidth ? maxWidth / sw : 1;
-  return {
-    sx,
-    sy,
-    sw,
-    sh,
-    dw: Math.round(sw * scale),
-    dh: Math.round(sh * scale),
-  };
+  return roiCrop(videoWidth, videoHeight, { x: 0, y: 0, w: 1, h: 1 }, digitalZoom, maxWidth);
 }
 
 /** Nome legível, em português, para o formato lido (o identificador do ZXing, como "EAN_13"). */

@@ -37,3 +37,13 @@ export function rotateClockwise(
   }
   return rotated;
 }
+
+/**
+ * Inverte a luminância (255 - valor). Etiquetas com barras brancas sobre fundo preto, como as de
+ * ativos de inventário, só decodificam depois de invertidas.
+ */
+export function invertGray(gray: Uint8ClampedArray, out?: Uint8ClampedArray): Uint8ClampedArray {
+  const inverted = out && out.length === gray.length ? out : new Uint8ClampedArray(gray.length);
+  for (let i = 0; i < gray.length; i++) inverted[i] = 255 - gray[i];
+  return inverted;
+}

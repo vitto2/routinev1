@@ -22,8 +22,11 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   mês, projeção dos próximos 6 meses e uma leitura automática do período.
 - **Contas pendentes**: cadastre contas fixas (todo mês) e avulsas. O Financeiro mostra o que está por pagar e
   o que venceu, até ser pago. Pagar com um toque vira uma saída; dá para desfazer.
+- **Inventários**: em **Ler código**, toque em **Iniciar inventário**. A câmera lê equipamentos sem parar, cada código
+  novo entra na lista (um código repetido não conta duas vezes). **Encerrar** fecha o inventário, e a lista de
+  **Inventários** mostra quantos itens cada um tem. **Exportar e compartilhar** envia o inventário inteiro em CSV.
 - **Ler código** (botão **+**): lê código de barras (EAN, Code 128 e outros) e QR Code pela câmera do aparelho.
-  Dá para escolher a câmera (em alguns modelos, a ultra-angular foca mais de perto; vale testar) e o zoom. Depois da leitura,
+  A área de leitura pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código. Dá para escolher a câmera (em alguns modelos, a ultra-angular foca mais de perto; vale testar) e o zoom. Depois da leitura,
   **Compartilhar** manda o conteúdo para WhatsApp ou outro app.
 - Login com **email e senha** e, opcionalmente, com **Google**.
 
@@ -37,13 +40,15 @@ Supabase (Postgres, Auth, RLS) · Vercel.
 1. Crie um projeto em [supabase.com](https://supabase.com).
 2. No **SQL Editor**, rode as migrations de `supabase/migrations/`, **nesta ordem**:
    `0001_init.sql`, `0002_rls.sql`, `0003_onboarding_push.sql`, `0004_v2.sql`, `0005_pending_nudges.sql`,
-   `0006_financeiro.sql`, `0007_contas_pendentes.sql`, `0008_banco.sql`, `0009_banco_desconexao.sql`.
+   `0006_financeiro.sql`, `0007_contas_pendentes.sql`, `0008_banco.sql`, `0009_banco_desconexao.sql`,
+   `0010_inventarios.sql`.
    O app abre sem a `0004`, mas rotinas, desafios, lembrete por hábito e revisão semanal só aparecem depois dela.
    Sem a `0003`, o onboarding não aparece. Os avisos pelo iPhone não precisam de migration.
    Sem a `0006`, a aba Financeiro mostra um aviso e o restante do app segue normal.
    Sem a `0007`, o cartão de contas pendentes mostra um aviso e o restante do Financeiro segue normal.
    Sem a `0008`, o cartão Banco e as telas Banco e Revisar mostram um aviso; o restante do Financeiro segue normal.
    Sem a `0009`, desconectar a conta ainda apaga também as transações já lançadas, como na versão anterior.
+   Sem a `0010`, a tela Inventários mostra um aviso; a leitura de código segue normal.
 3. Copie `.env.local.example` para `.env.local` e preencha (veja a tabela abaixo).
 4. Instale e rode:
 

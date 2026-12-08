@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = process.argv[2] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco", "0009_banco_desconexao"];
+const MIGRATIONS = ["0001_init", "0002_rls", "0003_onboarding_push", "0004_v2", "0005_pending_nudges", "0006_financeiro", "0007_contas_pendentes", "0008_banco", "0009_banco_desconexao", "0010_inventarios"];
 
 let pgcrypto = null;
 try {

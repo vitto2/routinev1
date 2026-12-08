@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BarcodeFormat,
   BinaryBitmap,
@@ -9,59 +9,67 @@ import {
   MultiFormatReader,
   RGBLuminanceSource,
 } from "@zxing/library";
-import { Camera, Copy, RefreshCw, ScanLine, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { Camera, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/form-field";
-import { IconBadge } from "@/components/ui/icon-badge";
 import { Notice } from "@/components/ui/notice";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Surface } from "@/components/ui/surface";
 import {
+  DEFAULT_SCAN_AREA,
   SCAN_ZOOM_LEVELS,
   cameraLabel,
-  cropRect,
-  formatLabel,
-  shareableText,
+  clampScanArea,
+  roiCrop,
   zoomPlan,
+  type ScanArea,
   type ScanZoom,
 } from "@/lib/scanner/geometry";
-import { rotateClockwise, toGrayscale } from "@/lib/scanner/luminance";
+import { invertGray, rotateClockwise, toGrayscale } from "@/lib/scanner/luminance";
 import { cn } from "@/lib/utils";
 
-/** Formatos aceitos: os 2D (QR, Data Matrix, PDF417, Aztec) e os lineares comuns no varejo e em embalagens. */
+/**
+ * Formatos aceitos. Os lineares (Code 128, EAN, Code 39...) cobrem as etiquetas de equipamento e de
+ * produto; os 2D cobrem QR e Data Matrix.
+ */
 const FORMATS = [
-  BarcodeFormat.QR_CODE,
-  BarcodeFormat.DATA_MATRIX,
-  BarcodeFormat.PDF_417,
-  BarcodeFormat.AZTEC,
+  BarcodeFormat.CODE_128,
+  BarcodeFormat.CODE_39,
+  BarcodeFormat.CODE_93,
   BarcodeFormat.EAN_13,
   BarcodeFormat.EAN_8,
   BarcodeFormat.UPC_A,
   BarcodeFormat.UPC_E,
-  BarcodeFormat.CODE_128,
-  BarcodeFormat.CODE_39,
-  BarcodeFormat.CODE_93,
   BarcodeFormat.ITF,
   BarcodeFormat.CODABAR,
   BarcodeFormat.RSS_14,
   BarcodeFormat.RSS_EXPANDED,
+  BarcodeFormat.QR_CODE,
+  BarcodeFormat.DATA_MATRIX,
+  BarcodeFormat.PDF_417,
+  BarcodeFormat.AZTEC,
 ];
 
-/** TRY_HARDER faz o decodificador varrer mais linhas, o que ajuda em códigos pequenos. */
+/** TRY_HARDER faz o decodificador varrer mais linhas, o que ajuda em código pequeno. */
 const HINTS = new Map<DecodeHintType, unknown>([
   [DecodeHintType.POSSIBLE_FORMATS, FORMATS],
   [DecodeHintType.TRY_HARDER, true],
 ]);
 
-/** Intervalo entre quadros analisados. Mais rápido não ganha nada: o celular esquenta e a bateria cai. */
+/** Intervalo entre quadros analisados. */
 const FRAME_INTERVAL_MS = 90;
+/** Mesmo código lido de novo dentro desse intervalo não gera outro aviso (o inventário também não duplica). */
+const REPEAT_COOLDOWN_MS = 2500;
+const AREA_STORAGE_KEY = "routine:scan-area";
+/** Menor tamanho aceito ao arrastar os cantos (fração do quadro). */
+const HANDLE_SIZE = "size-6";
 
-type Phase = "starting" | "scanning" | "found" | "error";
-type Found = { text: string; format: string };
+export type ScanResult = { text: string; format: string };
+
+type Phase = "starting" | "scanning" | "error";
 type CameraOption = { id: string; label: string };
 type ZoomRange = { min: number; max: number } | null;
+type DragMode = "move" | "nw" | "ne" | "sw" | "se";
 
 /**
  * Abre a câmera traseira (ou a escolhida). Se o aparelho não tiver mais a câmera pedida pelo id,
@@ -71,7 +79,8 @@ async function openStream(deviceId?: string): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new DOMException("Sem acesso à câmera neste navegador", "NotSupportedError");
   }
-  const resolution = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  // pede a maior resolução que o aparelho oferecer: código pequeno precisa de pixels
+  const resolution = { width: { ideal: 3840 }, height: { ideal: 2160 } };
   const rear = { facingMode: { ideal: "environment" } };
   try {
     return await navigator.mediaDevices.getUserMedia({
@@ -92,8 +101,8 @@ function cameraErrorMessage(error: unknown): string {
     return "Permita o acesso à câmera para ler códigos. No iPhone: Ajustes > Safari > Câmera (ou, no app instalado, Ajustes > Routine).";
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") return "Nenhuma câmera encontrada neste aparelho.";
-  if (name === "NotSupportedError") return "Este navegador não tem acesso à câmera. Abra o endereço pelo https.";
   if (name === "NotReadableError") return "A câmera está em uso por outro app. Feche-o e tente de novo.";
+  if (name === "NotSupportedError") return "Este navegador não tem acesso à câmera. Abra o endereço pelo https.";
   return "Não foi possível abrir a câmera. Tente de novo.";
 }
 
@@ -102,34 +111,69 @@ async function listCameras(): Promise<CameraOption[]> {
   const videos = devices.filter((d) => d.kind === "videoinput");
   const labels = videos.map((d, i) => cameraLabel(d.label, i));
   return videos.map((d, i) => {
-    // duas câmeras com o mesmo nome (ex.: duas "Traseira") ganham um número para se distinguirem
+    // duas câmeras com o mesmo nome ganham um número para se distinguirem
     const repeated = labels.filter((l) => l === labels[i]).length > 1;
     return { id: d.deviceId, label: repeated ? `${labels[i]} ${i + 1}` : labels[i] };
   });
 }
 
-export function BarcodeScanner() {
+function loadSavedArea(): ScanArea {
+  try {
+    const raw = window.localStorage.getItem(AREA_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ScanArea>;
+      if ([parsed.x, parsed.y, parsed.w, parsed.h].every((v) => typeof v === "number")) {
+        return clampScanArea(parsed as ScanArea);
+      }
+    }
+  } catch {
+    // área salva inválida: usa a padrão
+  }
+  return DEFAULT_SCAN_AREA;
+}
+
+/**
+ * Leitor pela câmera. A pessoa arrasta a área de leitura sobre o código e puxa os cantos para
+ * ajustar o tamanho (como no app Android). Cada quadro é lido em quatro variações (normal,
+ * invertido, girado e invertido girado): etiquetas de barra branca sobre preto só leem invertidas.
+ *
+ * Chama `onRead` a cada código novo. Não desliga sozinho: quem usa decide quando parar.
+ */
+export function CameraScanner({ onRead }: { onRead: (result: ScanResult) => void }) {
   const [phase, setPhase] = useState<Phase>("starting");
   const [error, setError] = useState<string | null>(null);
-  const [found, setFound] = useState<Found | null>(null);
   const [cameras, setCameras] = useState<CameraOption[]>([]);
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ScanZoom>(1);
+  const [area, setArea] = useState<ScanArea>(DEFAULT_SCAN_AREA);
+  const [videoAspect, setVideoAspect] = useState("4 / 3");
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const zoomRangeRef = useRef<ZoomRange>(null);
   const zoomRef = useRef<ScanZoom>(1);
   const digitalZoomRef = useRef(1);
+  const areaRef = useRef<ScanArea>(DEFAULT_SCAN_AREA);
   const readerRef = useRef<MultiFormatReader | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
-  /** cada abertura de câmera ganha um número; laços e aberturas antigas se desligam sozinhos */
+  /** cada abertura ganha um número; laços e aberturas antigas se desligam sozinhos */
   const sessionRef = useRef(0);
   const frameCountRef = useRef(0);
+  const lastReadRef = useRef<{ text: string; at: number } | null>(null);
+  const onReadRef = useRef(onRead);
   const grayRef = useRef<Uint8ClampedArray | null>(null);
   const rotatedRef = useRef<Uint8ClampedArray | null>(null);
+  const invertedRef = useRef<Uint8ClampedArray | null>(null);
+  const dragRef = useRef<{ mode: DragMode; x: number; y: number; start: ScanArea; width: number; height: number } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    onReadRef.current = onRead;
+  });
 
   const stopStream = useCallback(() => {
     window.clearTimeout(timerRef.current);
@@ -139,7 +183,7 @@ export function BarcodeScanner() {
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
-  /** Aplica o zoom: parte no hardware (quando existe) e o resto como recorte do quadro. */
+  /** Zoom: parte no hardware (quando a câmera oferece) e o resto encolhe a área de leitura. */
   const applyZoom = useCallback((level: ScanZoom) => {
     zoomRef.current = level;
     const plan = zoomPlan(level, zoomRangeRef.current);
@@ -152,8 +196,8 @@ export function BarcodeScanner() {
     }
   }, []);
 
-  /** Lê um quadro: recorta o centro no zoom atual, converte para tons de cinza e decodifica. */
-  const scanFrame = useCallback((): Found | null => {
+  /** Lê um quadro. A variação muda a cada quadro: normal, invertido, girado, invertido girado. */
+  const scanFrame = useCallback((): ScanResult | null => {
     const video = videoRef.current;
     const reader = readerRef.current;
     if (!video || !reader || video.readyState < 2 || !video.videoWidth) return null;
@@ -163,21 +207,25 @@ export function BarcodeScanner() {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
 
-    const crop = cropRect(video.videoWidth, video.videoHeight, digitalZoomRef.current);
+    const crop = roiCrop(video.videoWidth, video.videoHeight, areaRef.current, digitalZoomRef.current);
     canvas.width = crop.dw;
     canvas.height = crop.dh;
     ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.dw, crop.dh);
     const pixels = ctx.getImageData(0, 0, crop.dw, crop.dh).data;
 
+    const variant = frameCountRef.current++ % 4;
     let width = crop.dw;
     let height = crop.dh;
     let gray = toGrayscale(pixels, width * height, grayRef.current ?? undefined);
     grayRef.current = gray;
-    // a cada dois quadros, gira a imagem: um código segurado de lado só aparece na horizontal girado
-    if (frameCountRef.current++ % 2 === 1) {
+    if (variant >= 2) {
       gray = rotateClockwise(gray, width, height, rotatedRef.current ?? undefined);
       rotatedRef.current = gray;
       [width, height] = [height, width];
+    }
+    if (variant % 2 === 1) {
+      gray = invertGray(gray, invertedRef.current ?? undefined);
+      invertedRef.current = gray;
     }
 
     try {
@@ -196,19 +244,20 @@ export function BarcodeScanner() {
         if (session !== sessionRef.current) return;
         const result = scanFrame();
         if (result) {
-          // leu: desliga a câmera e mostra o resultado com as opções de compartilhar
-          sessionRef.current++;
-          stopStream();
-          setFound(result);
-          setPhase("found");
-          navigator.vibrate?.(80);
-          return;
+          const now = Date.now();
+          const last = lastReadRef.current;
+          const repeat = last !== null && last.text === result.text && now - last.at < REPEAT_COOLDOWN_MS;
+          if (!repeat) {
+            lastReadRef.current = { text: result.text, at: now };
+            navigator.vibrate?.(60);
+            onReadRef.current(result);
+          }
         }
         timerRef.current = window.setTimeout(step, FRAME_INTERVAL_MS);
       };
       step();
     },
-    [scanFrame, stopStream],
+    [scanFrame],
   );
 
   const startCamera = useCallback(
@@ -218,14 +267,9 @@ export function BarcodeScanner() {
 
       try {
         const stream = await openStream(requestedId);
-        if (session !== sessionRef.current) {
-          // outra abertura começou enquanto esperávamos: esta já não serve
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
         const video = videoRef.current;
-        if (!video) {
-          // componente desmontado durante a abertura: não deixa a câmera ligada
+        if (session !== sessionRef.current || !video) {
+          // outra abertura começou, ou o componente saiu da tela: esta câmera não serve
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
@@ -237,9 +281,14 @@ export function BarcodeScanner() {
         await video.play();
         if (session !== sessionRef.current) return;
 
+        setVideoAspect(`${video.videoWidth || 4} / ${video.videoHeight || 3}`);
         const capabilities = (track.getCapabilities?.() ?? {}) as { zoom?: { min: number; max: number } };
         zoomRangeRef.current = capabilities.zoom ? { min: capabilities.zoom.min, max: capabilities.zoom.max } : null;
         applyZoom(zoomRef.current);
+
+        const saved = loadSavedArea();
+        areaRef.current = saved;
+        setArea(saved);
 
         const activeId = track.getSettings().deviceId ?? requestedId ?? null;
         setDeviceId(activeId);
@@ -277,10 +326,9 @@ export function BarcodeScanner() {
     };
   }, [startCamera, cancelCamera]);
 
-  /** Reabre a câmera a partir de um botão: volta ao estado de "abrindo" antes de pedir o stream. */
+  /** Reabre a câmera a partir de um botão. */
   const restart = (requestedId?: string) => {
     setError(null);
-    setFound(null);
     setPhase("starting");
     startCamera(requestedId);
   };
@@ -290,76 +338,120 @@ export function BarcodeScanner() {
     restart(id);
   };
 
-  const shareResult = async () => {
-    if (!found) return;
-    try {
-      await navigator.share({ text: shareableText(found.text) });
-    } catch (cause) {
-      // cancelar a folha de compartilhamento não é erro
-      if (cause instanceof DOMException && cause.name === "AbortError") return;
-      toast.error("Não foi possível compartilhar. Use Copiar.");
-    }
+  const changeZoom = (level: ScanZoom) => {
+    setZoom(level);
+    applyZoom(level);
   };
 
-  const copyResult = async () => {
-    if (!found) return;
+  /** Arrastar a área (pelo meio) ou um canto. A área é guardada no aparelho ao soltar. */
+  const handleDragStart = (mode: DragMode, event: ReactPointerEvent<HTMLElement>) => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const rect = frame.getBoundingClientRect();
+    dragRef.current = { mode, x: event.clientX, y: event.clientY, start: areaRef.current, width: rect.width, height: rect.height };
+  };
+
+  const handleDragMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = (event.clientX - drag.x) / drag.width;
+    const dy = (event.clientY - drag.y) / drag.height;
+    const s = drag.start;
+    let next: ScanArea;
+    switch (drag.mode) {
+      case "move":
+        next = { ...s, x: s.x + dx, y: s.y + dy };
+        break;
+      case "nw":
+        next = { x: s.x + dx, y: s.y + dy, w: s.w - dx, h: s.h - dy };
+        break;
+      case "ne":
+        next = { x: s.x, y: s.y + dy, w: s.w + dx, h: s.h - dy };
+        break;
+      case "sw":
+        next = { x: s.x + dx, y: s.y, w: s.w - dx, h: s.h + dy };
+        break;
+      case "se":
+        next = { ...s, w: s.w + dx, h: s.h + dy };
+        break;
+    }
+    areaRef.current = clampScanArea(next);
+    setArea(areaRef.current);
+  };
+
+  const handleDragEnd = () => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
     try {
-      await navigator.clipboard.writeText(shareableText(found.text));
-      toast.success("Código copiado");
+      window.localStorage.setItem(AREA_STORAGE_KEY, JSON.stringify(areaRef.current));
     } catch {
-      toast.error("Não foi possível copiar. Segure o texto para selecioná-lo.");
+      // sem armazenamento (modo privado): a área vale só nesta abertura
     }
   };
 
-  const hasShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const showFrame = phase === "starting" || phase === "scanning";
+  const resetArea = () => {
+    areaRef.current = DEFAULT_SCAN_AREA;
+    setArea(DEFAULT_SCAN_AREA);
+    try {
+      window.localStorage.removeItem(AREA_STORAGE_KEY);
+    } catch {
+      // nada a limpar
+    }
+  };
+
+  // o canto para a propagação: sem isso, o arraste do pai começaria junto e mexeria a área duas vezes.
+  // Mover e soltar sobem até o pai, que é quem tem o controle do arraste.
+  const renderHandle = (mode: DragMode, className: string) => (
+    <div
+      aria-hidden
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        handleDragStart(mode, event);
+      }}
+      className={cn("absolute touch-none rounded-sm border-2 border-white bg-primary/80", HANDLE_SIZE, className)}
+    />
+  );
 
   return (
     <div className="space-y-4">
+      {/* o vídeo fica montado mesmo em erro (escondido): reabrir a câmera depende dele existir */}
       <div
-        className={cn(
-          "relative mx-auto aspect-[3/4] max-h-[62svh] w-full overflow-hidden rounded-2xl bg-black",
-          !showFrame && "hidden",
-        )}
-      >
-        {/* playsInline e muted: sem eles o iPhone abre a câmera em tela cheia */}
-        <video ref={videoRef} className="size-full object-cover" playsInline muted autoPlay />
-        <div aria-hidden className="pointer-events-none absolute inset-x-[10%] inset-y-[35%] rounded-xl border-2 border-white/80" />
-        {phase === "starting" ? (
-          <div className="absolute inset-0 grid place-items-center text-sm font-medium text-white">
-            Abrindo a câmera…
-          </div>
-        ) : null}
-      </div>
-
-      {phase === "found" && found ? (
-        <Surface tone="success" padding="md" className="space-y-4" role="status" aria-live="polite">
-          <div className="flex items-center gap-3">
-            <IconBadge icon={ScanLine} tone="success" />
-            <div className="min-w-0">
-              <p className="font-semibold">Código lido</p>
-              <p className="text-sm text-muted-foreground">{formatLabel(found.format)}</p>
+          ref={frameRef}
+          className={cn("relative w-full overflow-hidden rounded-2xl bg-black", phase === "error" && "hidden")}
+          style={{ aspectRatio: videoAspect }}
+        >
+          {/* playsInline e muted: sem eles o iPhone abre a câmera em tela cheia */}
+          <video ref={videoRef} className="size-full object-cover" playsInline muted autoPlay />
+          {phase === "starting" ? (
+            <div className="absolute inset-0 grid place-items-center text-sm font-medium text-white">
+              Abrindo a câmera…
             </div>
-          </div>
-          <p className="break-all rounded-xl bg-muted/70 p-3 font-mono text-base">{found.text}</p>
-          <div className="grid gap-2">
-            {hasShare ? (
-              <Button size="lg" onClick={shareResult}>
-                <Share2 aria-hidden />
-                Compartilhar
-              </Button>
-            ) : null}
-            <Button size="lg" variant={hasShare ? "outline" : "default"} onClick={copyResult}>
-              <Copy aria-hidden />
-              Copiar
-            </Button>
-            <Button variant="ghost" onClick={() => restart(deviceId ?? undefined)}>
-              <RefreshCw aria-hidden />
-              Escanear outro código
-            </Button>
-          </div>
-        </Surface>
-      ) : null}
+          ) : null}
+          {phase === "scanning" ? (
+            <div
+              role="group"
+              aria-label="Área de leitura: arraste para mover, puxe os cantos para mudar o tamanho"
+              onPointerDown={(event) => handleDragStart("move", event)}
+              onPointerMove={handleDragMove}
+              onPointerUp={handleDragEnd}
+              onPointerCancel={handleDragEnd}
+              className="absolute touch-none cursor-move rounded-md border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
+              style={{
+                left: `${area.x * 100}%`,
+                top: `${area.y * 100}%`,
+                width: `${area.w * 100}%`,
+                height: `${area.h * 100}%`,
+              }}
+            >
+              {renderHandle("nw", "-left-3 -top-3 cursor-nwse-resize")}
+              {renderHandle("ne", "-right-3 -top-3 cursor-nesw-resize")}
+              {renderHandle("sw", "-bottom-3 -left-3 cursor-nesw-resize")}
+              {renderHandle("se", "-bottom-3 -right-3 cursor-nwse-resize")}
+            </div>
+          ) : null}
+      </div>
 
       {phase === "error" && error ? (
         <div className="space-y-3">
@@ -373,7 +465,7 @@ export function BarcodeScanner() {
         </div>
       ) : null}
 
-      {showFrame ? (
+      {phase === "scanning" ? (
         <div className="space-y-4">
           {cameras.length > 1 ? (
             <Field id="scanner-camera" label="Câmera">
@@ -398,28 +490,26 @@ export function BarcodeScanner() {
             </Field>
           ) : null}
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Zoom</p>
-            <div role="group" aria-label="Zoom" className="flex flex-wrap gap-2">
-              {SCAN_ZOOM_LEVELS.map((level) => (
-                <Chip
-                  key={level}
-                  active={zoom === level}
-                  onClick={() => {
-                    setZoom(level);
-                    applyZoom(level);
-                  }}
-                >
-                  {level}×
-                </Chip>
-              ))}
+          <div className="flex items-end justify-between gap-3">
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Zoom</p>
+              <div role="group" aria-label="Zoom" className="flex flex-wrap gap-2">
+                {SCAN_ZOOM_LEVELS.map((level) => (
+                  <Chip key={level} active={zoom === level} onClick={() => changeZoom(level)}>
+                    {level}×
+                  </Chip>
+                ))}
+              </div>
             </div>
+            <Button variant="ghost" size="sm" onClick={resetArea}>
+              Área padrão
+            </Button>
           </div>
 
-          <Notice icon={ScanLine} tone="inset">
+          <Notice icon={Camera} tone="inset">
             <p>
-              Para código pequeno, use 2× ou 3× e aproxime o aparelho até o código ficar nítido. Boa luz e o código
-              reto ajudam.
+              Arraste a área sobre o código e puxe os cantos para deixá-la do tamanho dele. Código pequeno pede
+              aproximar o aparelho até ele ficar nítido, com boa luz.
             </p>
           </Notice>
         </div>
