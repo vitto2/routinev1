@@ -26,8 +26,8 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   Cada código é **salvo assim que é lido** (sem internet, fica no aparelho até a conexão voltar), com bipe, vibração
   (no Android; o Safari do iPhone não vibra) e confirmação verde. Um código só conta depois de ser lido duas vezes
   seguidas; os formatos aceitos são códigos de barras lineares comuns e QR. Código lido por engano sai pela lixeira, e
-  também dá para digitar um código. **Pausar inventário** guarda o inventário para continuar depois (**Continuar leitura**);
-  **Reabrir para editar** libera um inventário encerrado; **Encerrar inventário** deixa só leitura, e **Exportar e
+  também dá para digitar um código. **Pausar** guarda o inventário para continuar depois (**Continuar leitura**);
+  **Reabrir para editar** libera um inventário encerrado; **Encerrar** deixa só leitura, e **Exportar e
   compartilhar** envia a lista inteira em CSV. **Tirar foto** salva no celular um quadro da câmera (a imagem inteira,
   não só o recorte); a foto não vai para o banco.
   A faixa de leitura pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código.

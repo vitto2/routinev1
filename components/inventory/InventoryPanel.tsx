@@ -231,34 +231,43 @@ export function InventoryPanel({
 
   return (
     <div className="space-y-6">
-      {status === "open" ? (
-        <div className="flex gap-2">
-          {reading ? null : (
-            <Button size="lg" className="flex-1" onClick={startReading}>
-              <ScanLine aria-hidden />
-              Começar leitura
-            </Button>
-          )}
-          <Button size="lg" variant="outline" className={cn(reading ? "w-full" : "flex-1")} onClick={pause} disabled={busy}>
-            <Pause aria-hidden />
-            Pausar inventário
+      {/* ações de estado no topo, sem precisar rolar a lista: a principal muda com o estado; Pausar e Encerrar ficam juntos */}
+      <div className="space-y-2">
+        {status === "open" && !reading ? (
+          <Button size="lg" className="w-full" onClick={startReading}>
+            <ScanLine aria-hidden />
+            Começar leitura
           </Button>
-        </div>
-      ) : null}
+        ) : null}
 
-      {status === "paused" ? (
-        <Button size="lg" className="w-full" onClick={resume} disabled={busy}>
-          <Play aria-hidden />
-          Continuar leitura
-        </Button>
-      ) : null}
+        {status === "paused" ? (
+          <Button size="lg" className="w-full" onClick={resume} disabled={busy}>
+            <Play aria-hidden />
+            Continuar leitura
+          </Button>
+        ) : null}
 
-      {status === "closed" ? (
-        <Button size="lg" variant="outline" className="w-full" onClick={reopen} disabled={busy}>
-          <RotateCcw aria-hidden />
-          Reabrir para editar
-        </Button>
-      ) : null}
+        {status === "closed" ? (
+          <Button size="lg" variant="outline" className="w-full" onClick={reopen} disabled={busy}>
+            <RotateCcw aria-hidden />
+            Reabrir para editar
+          </Button>
+        ) : null}
+
+        {editable ? (
+          <div className="flex gap-2">
+            {status === "open" ? (
+              <Button size="lg" variant="outline" className="flex-1" onClick={pause} disabled={busy}>
+                <Pause aria-hidden />
+                Pausar
+              </Button>
+            ) : null}
+            <Button size="lg" variant="outline" className="flex-1" onClick={() => setConfirmOpen(true)} disabled={busy}>
+              Encerrar
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       {status === "open" && reading ? (
         <CameraScanner onRead={handleRead} controlsTarget={controlsTarget} />
@@ -344,11 +353,6 @@ export function InventoryPanel({
 
       <div className="grid gap-2">
         <ExportInventoryButton name={inventory.name} items={exportItems} timezone={timezone} />
-        {editable ? (
-          <Button size="lg" variant="default" onClick={() => setConfirmOpen(true)} disabled={busy}>
-            Encerrar inventário
-          </Button>
-        ) : null}
       </div>
 
       {/* controles da câmera (câmera, zoom) ficam no fim da página; o CameraScanner os desenha aqui */}
