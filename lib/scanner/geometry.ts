@@ -139,3 +139,21 @@ export function cameraLabel(raw: string, index: number): string {
   if (name.includes("back") || name.includes("rear") || name.includes("environment")) return "Traseira";
   return raw;
 }
+
+/**
+ * Onde o vídeo aparece dentro da moldura quando ele é encaixado inteiro (com faixas pretas se
+ * a proporção não bater). A área de leitura é desenhada e arrastada dentro dessa região, para
+ * continuar sobre a imagem que de fato está sendo lida.
+ */
+export function fitContain(
+  boxWidth: number,
+  boxHeight: number,
+  videoWidth: number,
+  videoHeight: number,
+): { left: number; top: number; width: number; height: number } {
+  if (!boxWidth || !boxHeight || !videoWidth || !videoHeight) return { left: 0, top: 0, width: 0, height: 0 };
+  const scale = Math.min(boxWidth / videoWidth, boxHeight / videoHeight);
+  const width = videoWidth * scale;
+  const height = videoHeight * scale;
+  return { left: (boxWidth - width) / 2, top: (boxHeight - height) / 2, width, height };
+}

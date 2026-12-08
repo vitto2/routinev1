@@ -52,6 +52,7 @@ export function InventoryPanel({
   const [reading, setReading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isClosing, startClosing] = useTransition();
+  const [controlsTarget, setControlsTarget] = useState<HTMLDivElement | null>(null);
   /** códigos já na lista: checagem imediata, antes de ir ao servidor */
   const knownRef = useRef(new Set(initialItems.map((item) => item.code)));
   const isOpen = inventory.status === "open";
@@ -111,21 +112,19 @@ export function InventoryPanel({
   return (
     <div className="space-y-6">
       {isOpen && !reading ? (
-        <div className="space-y-3">
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={() => {
-              unlockBeep();
-              setReading(true);
-            }}
-          >
-            <ScanLine aria-hidden />
-            Começar leitura
-          </Button>
-        </div>
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            unlockBeep();
+            setReading(true);
+          }}
+        >
+          <ScanLine aria-hidden />
+          Começar leitura
+        </Button>
       ) : null}
-      {isOpen && reading ? <CameraScanner onRead={handleRead} /> : null}
+      {isOpen && reading ? <CameraScanner onRead={handleRead} controlsTarget={controlsTarget} /> : null}
       {!isOpen ? (
         <Notice icon={CheckCircle2} tone="success" badge="success" role="status">
           <p>
@@ -143,15 +142,6 @@ export function InventoryPanel({
           <p className="text-sm text-muted-foreground">{isOpen ? "Em andamento" : "Encerrado"}</p>
         </div>
       </Surface>
-
-      <div className="grid gap-2">
-        <ExportInventoryButton name={inventory.name} items={exportItems} timezone={timezone} />
-        {isOpen ? (
-          <Button size="lg" variant="default" onClick={() => setConfirmOpen(true)} disabled={isClosing}>
-            Encerrar inventário
-          </Button>
-        ) : null}
-      </div>
 
       <section className="space-y-3">
         <SectionTitle aside={<span>{items.length}</span>}>Lidos</SectionTitle>
@@ -175,6 +165,18 @@ export function InventoryPanel({
           </ul>
         )}
       </section>
+
+      <div className="grid gap-2">
+        <ExportInventoryButton name={inventory.name} items={exportItems} timezone={timezone} />
+        {isOpen ? (
+          <Button size="lg" variant="default" onClick={() => setConfirmOpen(true)} disabled={isClosing}>
+            Encerrar inventário
+          </Button>
+        ) : null}
+      </div>
+
+      {/* controles da câmera (câmera, zoom) ficam no fim da página; o CameraScanner os desenha aqui */}
+      <div ref={setControlsTarget} className="space-y-4" />
 
       <ConfirmDialog
         open={confirmOpen}
