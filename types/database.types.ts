@@ -11,6 +11,8 @@ export type ScheduleType =
   | "specific_date"
   | "interval";
 export type TaskPriority = "low" | "medium" | "high";
+export type InventoryStatus = "open" | "closed";
+
 export type FinanceKind = "income" | "expense";
 export type FinancePaymentMethod = "pix" | "credit" | "debit" | "cash" | "boleto" | "transfer" | "other";
 export type BillKind = "monthly" | "once";
@@ -258,6 +260,46 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["finance_entries"]["Insert"]>;
+        Relationships: [];
+      };
+      inventories: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          status: InventoryStatus;
+          created_at: string;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          status?: InventoryStatus;
+          created_at?: string;
+          closed_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["inventories"]["Insert"]>;
+        Relationships: [];
+      };
+      inventory_items: {
+        Row: {
+          id: string;
+          user_id: string;
+          inventory_id: string;
+          code: string;
+          format: string;
+          scanned_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          inventory_id: string;
+          code: string;
+          format: string;
+          scanned_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["inventory_items"]["Insert"]>;
         Relationships: [];
       };
       finance_bills: {

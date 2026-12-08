@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAX_ANALYSIS_WIDTH, cameraLabel, cropRect, formatLabel, shareableText, zoomPlan } from "@/lib/scanner/geometry";
-import { rotateClockwise, toGrayscale } from "@/lib/scanner/luminance";
+import {
+  DEFAULT_SCAN_AREA,
+  MAX_ANALYSIS_WIDTH,
+  MIN_SCAN_SIDE,
+  cameraLabel,
+  clampScanArea,
+  cropRect,
+  formatLabel,
+  roiCrop,
+  shareableText,
+  zoomPlan,
+} from "@/lib/scanner/geometry";
+import { invertGray, rotateClockwise, toGrayscale } from "@/lib/scanner/luminance";
 
 describe("zoomPlan", () => {
   it("sem zoom de hardware (iPhone), tudo vai para o recorte", () => {
@@ -36,7 +47,7 @@ describe("cropRect", () => {
   it("reduz só quando o recorte passa do limite, mantendo a proporção", () => {
     const rect = cropRect(3840, 2160, 1, MAX_ANALYSIS_WIDTH);
     assert.equal(rect.dw, MAX_ANALYSIS_WIDTH);
-    assert.equal(rect.dh, 900);
+    assert.equal(rect.dh, Math.round((2160 * MAX_ANALYSIS_WIDTH) / 3840));
     assert.equal(rect.sw, 3840);
   });
 
@@ -100,5 +111,73 @@ describe("shareableText", () => {
   it("tira só espaços das pontas e mantém o conteúdo", () => {
     assert.equal(shareableText("  https://exemplo.com/a?b=1  \n"), "https://exemplo.com/a?b=1");
     assert.equal(shareableText("7891000100103"), "7891000100103");
+  });
+});
+
+describe("área de leitura (roiCrop)", () => {
+  it("usa exatamente a área escolhida, em pixels do quadro", () => {
+    const rect = roiCrop(1000, 500, { x: 0.25, y: 0.5, w: 0.5, h: 0.25 }, 1, 2000);
+    assert.deepEqual(rect, { sx: 250, sy: 250, sw: 500, sh: 125, dw: 500, dh: 125 });
+  });
+
+  it("o zoom encolhe a área em torno do centro dela", () => {
+    const rect = roiCrop(1000, 1000, { x: 0, y: 0, w: 1, h: 1 }, 2, 2000);
+    assert.deepEqual(rect, { sx: 250, sy: 250, sw: 500, sh: 500, dw: 500, dh: 500 });
+  });
+
+  it("área padrão é uma faixa central", () => {
+    const rect = roiCrop(1000, 1000, DEFAULT_SCAN_AREA, 1, 2000);
+    assert.equal(rect.sx, 100);
+    assert.equal(rect.sw, 800);
+    assert.equal(rect.sy, 300);
+    assert.equal(rect.sh, 400);
+  });
+
+  it("área fora do quadro é trazida para dentro antes de recortar", () => {
+    const rect = roiCrop(1000, 1000, { x: 0.9, y: -0.5, w: 0.5, h: 0.5 }, 1, 2000);
+    assert.ok(rect.sx + rect.sw <= 1000);
+    assert.ok(rect.sy >= 0);
+  });
+});
+
+describe("clampScanArea", () => {
+  it("impõe tamanho mínimo e mantém a área dentro do quadro", () => {
+    const area = clampScanArea({ x: 0.95, y: -1, w: 0.01, h: 2 });
+    assert.equal(area.w, MIN_SCAN_SIDE);
+    assert.equal(area.h, 1);
+    assert.equal(area.x, 1 - MIN_SCAN_SIDE);
+    assert.equal(area.y, 0);
+  });
+});
+
+describe("invertGray", () => {
+  it("troca claro e escuro, para etiqueta de barra branca sobre fundo preto", () => {
+    assert.deepEqual([...invertGray(new Uint8ClampedArray([0, 255, 100]))], [255, 0, 155]);
+  });
+});
+
+import { defaultInventoryName, inventoryCsv } from "@/lib/inventory/format";
+
+describe("inventário: nome e exportação", () => {
+  it("nome padrão traz dia e hora no fuso informado", () => {
+    // 08/12/2026 13:30 em UTC = 10:30 em São Paulo (UTC-3)
+    const date = new Date("2026-12-08T13:30:00Z");
+    assert.equal(defaultInventoryName(date, "America/Sao_Paulo"), "Inventário 08/12 10:30");
+  });
+
+  it("CSV traz o nome do inventário em cada linha e o código como texto", () => {
+    const csv = inventoryCsv(
+      "Galpão A",
+      [{ code: "CT60-L0N-BRC210E", format: "CODE_128", scannedAt: "2026-12-08T13:30:00Z" }],
+      "America/Sao_Paulo",
+    );
+    const lines = csv.replace(/^﻿/, "").trim().split("\r\n");
+    assert.equal(lines[0], "Inventário;Código;Formato;Lido em");
+    assert.equal(lines[1], "Galpão A;CT60-L0N-BRC210E;Code 128;08/12/2026 10:30:00");
+  });
+
+  it("CSV vazio ainda traz o cabeçalho", () => {
+    const lines = inventoryCsv("Vazio", [], "UTC").replace(/^﻿/, "").trim().split("\r\n");
+    assert.deepEqual(lines, ["Inventário;Código;Formato;Lido em"]);
   });
 });
