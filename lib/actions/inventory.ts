@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { STATUS_LABEL, canChangeStatus, type InventoryStatus } from "@/lib/inventory/status";
 import {
+  deleteInventorySchema,
   inventoryItemSchema,
   inventoryNameSchema,
+  renameInventorySchema,
   statusChangeSchema,
   type InventoryItemInput,
 } from "@/lib/validation/inventory";
@@ -113,6 +115,53 @@ export async function changeInventoryStatus(input: { inventoryId: string; to: In
   }
 
   revalidatePath(`/inventarios/${data.inventoryId}`);
+  revalidatePath("/inventarios");
+  return { ok: true };
+}
+
+/** Troca o nome do inventário. Vale em qualquer estado: o nome não mexe nos códigos nem na data de criação. */
+export async function renameInventory(input: { inventoryId: string; name: string }): Promise<ActionResult> {
+  const { supabase } = await requireUser();
+  const parsed = renameInventorySchema.safeParse(input);
+  if (!parsed.success) return { rejected: parsed.error.issues[0]?.message ?? "Nome inválido." };
+
+  const { data, error } = await supabase
+    .from("inventories")
+    .update({ name: parsed.data.name })
+    .eq("id", parsed.data.inventoryId)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) return { rejected: "Inventário não encontrado." };
+
+  revalidatePath(`/inventarios/${parsed.data.inventoryId}`);
+  revalidatePath("/inventarios");
+  return { ok: true };
+}
+
+/**
+ * Apaga o inventário e todos os seus códigos, de vez (os códigos saem em cascata). A tela só pede isso
+ * depois que a pessoa exportou, e `expectedCount` é a quantidade que ela exportou. Se o banco tiver
+ * outra quantidade (ex.: leitura feita em outro aparelho), nada é apagado: é preciso exportar de novo.
+ */
+export async function deleteInventory(input: { inventoryId: string; expectedCount: number }): Promise<ActionResult> {
+  const { supabase } = await requireUser();
+  const parsed = deleteInventorySchema.safeParse(input);
+  if (!parsed.success) return { rejected: "Inventário inválido." };
+  const { inventoryId, expectedCount } = parsed.data;
+
+  const { count, error: countError } = await supabase
+    .from("inventory_items")
+    .select("id", { count: "exact", head: true })
+    .eq("inventory_id", inventoryId);
+  if (countError) throw new Error(countError.message);
+  if ((count ?? 0) !== expectedCount) {
+    return { rejected: "O inventário mudou desde a exportação. Atualize a tela, exporte de novo e apague." };
+  }
+
+  const { data, error } = await supabase.from("inventories").delete().eq("id", inventoryId).select("id");
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) return { rejected: "Inventário não encontrado." };
+
   revalidatePath("/inventarios");
   return { ok: true };
 }

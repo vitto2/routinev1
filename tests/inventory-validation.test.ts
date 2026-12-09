@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { inventoryItemSchema, statusChangeSchema } from "@/lib/validation/inventory";
+import {
+  deleteInventorySchema,
+  inventoryItemSchema,
+  renameInventorySchema,
+  statusChangeSchema,
+} from "@/lib/validation/inventory";
 
 const valid = {
   inventoryId: "6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
@@ -34,5 +39,28 @@ describe("validação de mudança de estado", () => {
       assert.equal(statusChangeSchema.safeParse({ inventoryId: valid.inventoryId, to }).success, true);
     }
     assert.equal(statusChangeSchema.safeParse({ inventoryId: valid.inventoryId, to: "arquivado" }).success, false);
+  });
+});
+
+describe("validação de renomear e apagar inventário", () => {
+  it("renomear: tira espaços do nome e recusa nome vazio ou com mais de 120 caracteres", () => {
+    assert.equal(
+      renameInventorySchema.parse({ inventoryId: valid.inventoryId, name: "  Loja Centro  " }).name,
+      "Loja Centro",
+    );
+    assert.equal(renameInventorySchema.safeParse({ inventoryId: valid.inventoryId, name: "   " }).success, false);
+    assert.equal(
+      renameInventorySchema.safeParse({ inventoryId: valid.inventoryId, name: "x".repeat(121) }).success,
+      false,
+    );
+    assert.equal(renameInventorySchema.safeParse({ inventoryId: "abc", name: "Loja" }).success, false);
+  });
+
+  it("apagar: aceita a contagem exportada, inclusive zero, e recusa contagem negativa ou fracionária", () => {
+    assert.equal(deleteInventorySchema.safeParse({ inventoryId: valid.inventoryId, expectedCount: 0 }).success, true);
+    assert.equal(deleteInventorySchema.safeParse({ inventoryId: valid.inventoryId, expectedCount: 110 }).success, true);
+    assert.equal(deleteInventorySchema.safeParse({ inventoryId: valid.inventoryId, expectedCount: -1 }).success, false);
+    assert.equal(deleteInventorySchema.safeParse({ inventoryId: valid.inventoryId, expectedCount: 1.5 }).success, false);
+    assert.equal(deleteInventorySchema.safeParse({ inventoryId: "abc", expectedCount: 0 }).success, false);
   });
 });

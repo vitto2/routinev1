@@ -3,8 +3,9 @@
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { safeFilename } from "@/lib/export/csv";
-import { inventoryCsv, type InventoryExportItem } from "@/lib/inventory/format";
+import { inventoryCsvFile } from "@/lib/inventory/export";
+import { type InventoryExportItem } from "@/lib/inventory/format";
+import { shareOrDownload } from "@/lib/share/file";
 
 /**
  * Exporta todos os itens do inventário em CSV e abre a folha de compartilhamento do aparelho
@@ -20,23 +21,9 @@ export function ExportInventoryButton({
   timezone: string;
 }) {
   const exportNow = async () => {
-    const file = new File([inventoryCsv(name, items, timezone)], safeFilename(`inventario ${name}`, "csv"), {
-      type: "text/csv",
-    });
     try {
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: name });
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = file.name;
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (cause) {
-      // cancelar a folha de compartilhamento não é erro
-      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      await shareOrDownload(inventoryCsvFile(name, items, timezone), name);
+    } catch {
       toast.error("Não foi possível exportar. Tente de novo.");
     }
   };

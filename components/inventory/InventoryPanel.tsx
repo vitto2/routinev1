@@ -13,6 +13,7 @@ import { pendingInventoryCount, pendingStore, usePendingInventory } from "@/lib/
 import { releaseBeep, unlockBeep } from "@/lib/scanner/feedback";
 import { formatLabel } from "@/lib/scanner/geometry";
 import { CameraScanner, type ReadOutcome, type ScanResult } from "@/components/scanner/CameraScanner";
+import { DeleteInventoryDialog } from "@/components/inventory/DeleteInventoryDialog";
 import { ExportInventoryButton } from "@/components/inventory/ExportInventoryButton";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -33,6 +34,8 @@ export type InventoryView = {
   name: string;
   status: InventoryStatus;
   closed_at: string | null;
+  /** quando o inventário foi criado: o nome pode mudar, a data não */
+  createdAt: string;
 };
 
 /** Quanto tempo a linha recém-lida fica destacada na lista. */
@@ -63,6 +66,7 @@ export function InventoryPanel({
   /** a câmera só abre depois do toque em "Começar leitura" (e esse toque libera o bipe) */
   const [reading, setReading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [manual, setManual] = useState("");
   const [highlight, setHighlight] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
@@ -227,7 +231,18 @@ export function InventoryPanel({
     }
   });
 
-  const exportItems = items.map((item) => ({ code: item.code, format: item.format, scannedAt: item.scanned_at }));
+  /** Apagar só com a fila vazia: o que ainda não chegou ao banco não pode sumir junto com o inventário. */
+  const openDelete = () => startBusy(async () => {
+    await flushPending();
+    const waiting = pendingInventoryCount(inventory.id);
+    if (waiting > 0) {
+      toast.error(`Ainda há ${waiting} código(s) sem envio. Conecte-se à internet e tente de novo.`);
+      return;
+    }
+    setDeleteOpen(true);
+  });
+
+  const exportItems =items.map((item) => ({ code: item.code, format: item.format, scannedAt: item.scanned_at }));
 
   return (
     <div className="space-y-6">
@@ -296,6 +311,7 @@ export function InventoryPanel({
             {STATUS_LABEL[status]} ·{" "}
             {pending.length > 0 ? `${pending.length} aguardando envio` : "tudo salvo"}
           </p>
+          <p className="text-sm text-muted-foreground">Criado em {stampOf(new Date(inventory.createdAt), timezone)}</p>
         </div>
       </Surface>
 
@@ -353,6 +369,10 @@ export function InventoryPanel({
 
       <div className="grid gap-2">
         <ExportInventoryButton name={inventory.name} items={exportItems} timezone={timezone} />
+        <Button size="lg" variant="outline" className="w-full text-destructive" onClick={openDelete} disabled={busy}>
+          <Trash2 aria-hidden />
+          Apagar inventário
+        </Button>
       </div>
 
       {/* controles da câmera (câmera, zoom) ficam no fim da página; o CameraScanner os desenha aqui */}
@@ -367,6 +387,15 @@ export function InventoryPanel({
         cancelLabel="Continuar"
         pending={busy}
         onConfirm={close}
+      />
+
+      <DeleteInventoryDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        inventoryId={inventory.id}
+        name={inventory.name}
+        items={exportItems}
+        timezone={timezone}
       />
     </div>
   );

@@ -601,6 +601,57 @@ await expectError("B não pode gravar código no inventário de A", /row-level s
   as(B, () => q(`insert into inventory_items (user_id, inventory_id, code, format) values ($1, $2, 'X', 'CODE_128')`, [B, invA])),
 );
 
+// ---------------------------------------------------------------- 4f. inventários: renomear, apagar e cascata (sem migração nova)
+console.log("\n[4f] Inventários: renomear, apagar e cascata");
+const invRename = (await as(C, () => q(`insert into inventories (user_id, name) values ($1, 'Inv nome') returning id`, [C]))).rows[0].id;
+const createdBefore = new Date((await q(`select created_at from inventories where id = $1`, [invRename])).rows[0].created_at).getTime();
+await check("dono renomeia inventário em andamento", async () => {
+  const r = await as(C, () => q(`update inventories set name = $2 where id = $1`, [invRename, "Estoque da loja"]));
+  const { rows } = await q(`select name from inventories where id = $1`, [invRename]);
+  return r.affectedRows === 1 && rows[0].name === "Estoque da loja";
+});
+await check("renomear não mexe na data de criação", async () => {
+  const { rows } = await q(`select created_at from inventories where id = $1`, [invRename]);
+  return new Date(rows[0].created_at).getTime() === createdBefore;
+});
+await check("B não renomeia o inventário de C (0 linhas)", async () => {
+  const r = await as(B, () => q(`update inventories set name = 'Invadido' where id = $1`, [invRename]));
+  const { rows } = await q(`select name from inventories where id = $1`, [invRename]);
+  return r.affectedRows === 0 && rows[0].name === "Estoque da loja";
+});
+const invClosed = (await as(C, () => q(`insert into inventories (user_id, name) values ($1, 'Inv encerrado') returning id`, [C]))).rows[0].id;
+await as(C, () => q(`update inventories set status = 'closed', closed_at = now() where id = $1`, [invClosed]));
+await check("renomear vale para inventário encerrado, e o estado não muda", async () => {
+  const r = await as(C, () => q(`update inventories set name = 'Encerrado renomeado' where id = $1`, [invClosed]));
+  const { rows } = await q(`select name, status from inventories where id = $1`, [invClosed]);
+  return r.affectedRows === 1 && rows[0].name === "Encerrado renomeado" && rows[0].status === "closed";
+});
+const invEmpty = (await as(C, () => q(`insert into inventories (user_id, name) values ($1, 'Inv vazio') returning id`, [C]))).rows[0].id;
+await check("dono apaga inventário vazio", async () => {
+  const r = await as(C, () => q(`delete from inventories where id = $1`, [invEmpty]));
+  const { rows } = await q(`select count(*)::int as n from inventories where id = $1`, [invEmpty]);
+  return r.affectedRows === 1 && rows[0].n === 0;
+});
+const invWithCodes = (await as(C, () => q(`insert into inventories (user_id, name) values ($1, 'Inv com códigos') returning id`, [C]))).rows[0].id;
+await as(C, () =>
+  q(
+    `insert into inventory_items (user_id, inventory_id, code, format) values ($1, $2, 'APAGAR-1', 'CODE_128'), ($1, $2, 'APAGAR-2', 'CODE_128')`,
+    [C, invWithCodes],
+  ),
+);
+await check("apagar inventário com códigos leva os códigos junto (cascata)", async () => {
+  const before = await q(`select count(*)::int as n from inventory_items where inventory_id = $1`, [invWithCodes]);
+  const r = await as(C, () => q(`delete from inventories where id = $1`, [invWithCodes]));
+  const items = await q(`select count(*)::int as n from inventory_items where inventory_id = $1`, [invWithCodes]);
+  const inv = await q(`select count(*)::int as n from inventories where id = $1`, [invWithCodes]);
+  return before.rows[0].n === 2 && r.affectedRows === 1 && items.rows[0].n === 0 && inv.rows[0].n === 0;
+});
+await check("B não apaga o inventário encerrado de C (0 linhas)", async () => {
+  const r = await as(B, () => q(`delete from inventories where id = $1`, [invClosed]));
+  const { rows } = await q(`select count(*)::int as n from inventories where id = $1`, [invClosed]);
+  return r.affectedRows === 0 && rows[0].n === 1;
+});
+
 // ---------------------------------------------------------------- 5. types vs schema
 console.log("\n[5] types/database.types.ts x schema real");
 const typesSrc = fs.readFileSync(path.join(repo, "types", "database.types.ts"), "utf8");

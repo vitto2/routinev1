@@ -3,6 +3,8 @@
  * inventário: serve para guardar a imagem do código que a câmera está tentando ler.
  */
 
+import { shareOrDownload } from "@/lib/share/file";
+
 /** Quadro atual do vídeo, no tamanho original da câmera, em JPEG. Null se a câmera ainda não tem imagem. */
 export async function captureFrame(video: HTMLVideoElement): Promise<Blob | null> {
   const { videoWidth: width, videoHeight: height } = video;
@@ -32,25 +34,5 @@ export function photoFileName(date: Date): string {
  * Devolve "cancelled" se a pessoa fechar a folha sem escolher nada.
  */
 export async function savePhoto(blob: Blob, name: string): Promise<"shared" | "downloaded" | "cancelled"> {
-  const file = new File([blob], name, { type: "image/jpeg" });
-
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: "Foto do código" });
-      return "shared";
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
-      // falha da folha (ex.: sem permissão de gesto): cai para o download abaixo
-    }
-  }
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return "downloaded";
+  return shareOrDownload(new File([blob], name, { type: "image/jpeg" }), "Foto do código");
 }

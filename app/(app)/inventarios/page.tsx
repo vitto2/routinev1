@@ -43,7 +43,7 @@ export default async function InventariosPage() {
         href={`/inventarios/${inv.id}`}
         leading={<IconBadge icon={ClipboardList} tone={inv.status === "open" ? "primary" : "muted"} />}
         title={inv.name}
-        subtitle={`${countText(inv.itemCount)} · ${
+        subtitle={`Criado em ${stampOf(new Date(inv.created_at), tz)} · ${countText(inv.itemCount)} · ${
           inv.status === "open"
             ? "em andamento"
             : inv.status === "paused"

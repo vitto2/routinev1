@@ -27,3 +27,15 @@ export const statusChangeSchema = z.object({
   inventoryId: z.string().uuid(),
   to: inventoryStatusSchema,
 });
+
+/** Troca de nome: o id do inventário e o nome novo (mesma regra da criação). */
+export const renameInventorySchema = z.object({
+  inventoryId: z.string().uuid(),
+  name: inventoryNameSchema,
+});
+
+/** Apagar: a quantidade de códigos que a pessoa exportou. O servidor só apaga se for essa a quantidade. */
+export const deleteInventorySchema = z.object({
+  inventoryId: z.string().uuid(),
+  expectedCount: z.number().int().min(0).max(1_000_000),
+});

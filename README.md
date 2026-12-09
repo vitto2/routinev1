@@ -22,13 +22,13 @@ Feito para você manter a **consistência**, não para acumular uma lista de tar
   mês, projeção dos próximos 6 meses e uma leitura automática do período.
 - **Contas pendentes**: cadastre contas fixas (todo mês) e avulsas. O Financeiro mostra o que está por pagar e
   o que venceu, até ser pago. Pagar com um toque vira uma saída; dá para desfazer.
-- **Inventários** (botão **+** > Ler código > **Iniciar inventário**). A câmera só abre depois de **Começar leitura**.
+- **Inventários** (botão **+** > Ler código > **Iniciar inventário**). Dá para dar um nome ao inventário (o padrão é a data e a hora) e trocar depois pelo lápis no topo; a data de criação fica guardada e aparece na lista. A câmera só abre depois de **Começar leitura**.
   Cada código é **salvo assim que é lido** (sem internet, fica no aparelho até a conexão voltar), com bipe, vibração
   (no Android; o Safari do iPhone não vibra) e confirmação verde. Um código só conta depois de ser lido duas vezes
   seguidas; os formatos aceitos são códigos de barras lineares comuns e QR. Código lido por engano sai pela lixeira, e
   também dá para digitar um código. **Pausar** guarda o inventário para continuar depois (**Continuar leitura**);
   **Reabrir para editar** libera um inventário encerrado; **Encerrar** deixa só leitura, e **Exportar e
-  compartilhar** envia a lista inteira em CSV. **Tirar foto** salva no celular um quadro da câmera (a imagem inteira,
+  compartilhar** envia a lista inteira em CSV. **Apagar inventário** apaga de vez, com os códigos: se houver códigos, antes abre o compartilhamento do arquivo (ou o download, no computador), e o inventário só é apagado depois disso. Não apaga enquanto houver código sem envio. **Tirar foto** salva no celular um quadro da câmera (a imagem inteira,
   não só o recorte); a foto não vai para o banco.
   A faixa de leitura pode ser arrastada e redimensionada pelos cantos, para ficar do tamanho do código.
 - Login com **email e senha** e, opcionalmente, com **Google**.
